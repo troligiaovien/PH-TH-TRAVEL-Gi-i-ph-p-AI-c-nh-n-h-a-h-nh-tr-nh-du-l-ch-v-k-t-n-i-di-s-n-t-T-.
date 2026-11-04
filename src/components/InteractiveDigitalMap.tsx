@@ -492,9 +492,9 @@ export const InteractiveDigitalMap: React.FC<InteractiveDigitalMapProps> = ({
           <div className="flex items-center gap-2 self-start md:self-auto">
             <button
               onClick={onOpenEarth}
-              className="px-3.5 py-2 text-xs font-semibold text-emerald-300 bg-emerald-950/80 hover:bg-emerald-900 rounded-xl border border-emerald-800 inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
+              className="px-3.5 py-2 text-xs font-semibold text-white bg-emerald-950/80 hover:bg-emerald-900 rounded-xl border border-emerald-800 inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
             >
-              <Globe className="w-4 h-4 text-emerald-400" />
+              <Globe className="w-4 h-4 text-white" />
               <span>Góc nhìn 3D Earth</span>
             </button>
           </div>
@@ -687,7 +687,7 @@ export const InteractiveDigitalMap: React.FC<InteractiveDigitalMapProps> = ({
 
               <div className="flex items-center justify-between text-xs text-stone-400">
                 <span className="font-semibold text-amber-300">{selectedDestination.district}</span>
-                <span className="px-2.5 py-0.5 rounded-full bg-emerald-950 text-emerald-300 font-bold text-[10px] border border-emerald-800">
+                <span className="px-2.5 py-0.5 rounded-full bg-emerald-950 text-white font-bold text-[10px] border border-emerald-800">
                   {selectedDestination.categoryLabel}
                 </span>
               </div>
@@ -738,9 +738,9 @@ export const InteractiveDigitalMap: React.FC<InteractiveDigitalMapProps> = ({
                     href={selectedDestination.googleEarthUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="py-2 px-3 text-xs font-semibold text-emerald-300 bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-800/80 rounded-xl transition-colors inline-flex items-center justify-center gap-1.5"
+                    className="py-2 px-3 text-xs font-semibold text-white bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-800/80 rounded-xl transition-colors inline-flex items-center justify-center gap-1.5"
                   >
-                    <Globe className="w-3.5 h-3.5 text-emerald-400" />
+                    <Globe className="w-3.5 h-3.5 text-white" />
                     <span>3D Earth</span>
                   </a>
                 </div>
@@ -790,7 +790,7 @@ export const InteractiveDigitalMap: React.FC<InteractiveDigitalMapProps> = ({
                 </div>
                 <div className="flex justify-between text-stone-300">
                   <span>Thời gian dự kiến:</span>
-                  <span className="font-bold text-emerald-400">
+                  <span className="font-bold text-white">
                     ~{Math.round((getOriginDistanceKm(selectedDestination) / 50) * 60)} phút
                   </span>
                 </div>

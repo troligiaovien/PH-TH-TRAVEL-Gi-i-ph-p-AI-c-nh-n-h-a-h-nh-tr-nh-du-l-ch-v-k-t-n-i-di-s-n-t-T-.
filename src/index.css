@@ -14,6 +14,14 @@
   -webkit-font-smoothing: antialiased;
 }
 
+.font-hero-playfair {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-style: italic;
+  font-feature-settings: "kern" 1, "liga" 1;
+  text-rendering: geometricPrecision;
+  -webkit-font-smoothing: antialiased;
+}
+
 html {
   scroll-behavior: smooth;
   font-family: var(--font-sans);

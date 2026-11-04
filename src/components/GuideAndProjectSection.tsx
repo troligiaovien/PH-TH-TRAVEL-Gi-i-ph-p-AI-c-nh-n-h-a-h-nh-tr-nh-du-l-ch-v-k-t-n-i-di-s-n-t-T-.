@@ -236,9 +236,9 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                <Award className="w-4 h-4 text-emerald-400" />
+                <Award className="w-4 h-4 text-amber-400" />
                 <span>
-                  <strong className="text-emerald-400 text-sm sm:text-base font-bold">{ARTICLE_CATEGORIES_CONFIG.length - 1}</strong> chuyên đề du lịch
+                  <strong className="text-white text-sm sm:text-base font-bold">{ARTICLE_CATEGORIES_CONFIG.length - 1}</strong> chuyên đề du lịch
                 </span>
               </div>
               <div className="flex items-center gap-2">
@@ -355,7 +355,7 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-stone-950 via-stone-950/40 to-transparent" />
                     <div className="absolute top-4 left-4">
-                      <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-400 text-emerald-950 shadow-xs">
+                      <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-400 text-stone-950 shadow-xs">
                         BÀI VIẾT NỔI BẬT
                       </span>
                     </div>
@@ -367,7 +367,7 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
                       <Bookmark className={`w-4 h-4 ${bookmarkedIds.includes(featuredArticle.id) ? 'fill-amber-400 text-amber-400' : ''}`} />
                     </button>
                     <div className="absolute bottom-4 left-4 right-4 text-white space-y-2">
-                      <span className="text-xs font-semibold text-emerald-300 uppercase tracking-wider">
+                      <span className="text-xs font-semibold text-white uppercase tracking-wider">
                         {featuredArticle.categoryLabel}
                       </span>
                       <h2 className="text-xl sm:text-2xl font-serif font-bold text-white group-hover:text-amber-200 transition-colors line-clamp-2">
@@ -391,7 +391,7 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
                         <span>Cập nhật: {featuredArticle.lastUpdated}</span>
                       </div>
 
-                      <span className="text-emerald-900 font-bold flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+                      <span className="text-stone-900 font-bold flex items-center gap-1 group-hover:text-amber-600 group-hover:translate-x-1 transition-all">
                         <span>Đọc ngay</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </span>
@@ -405,7 +405,7 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
                     <div
                       key={sideArt.id}
                       onClick={() => setSelectedArticle(sideArt)}
-                      className="group bg-white p-5 rounded-3xl border border-stone-200 hover:border-emerald-300 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between flex-1"
+                      className="group bg-white p-5 rounded-3xl border border-stone-200 hover:border-amber-400/60 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between flex-1"
                     >
                       <div className="space-y-2">
                         <div className="flex items-center justify-between">
@@ -419,7 +419,7 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
                             <Bookmark className={`w-3.5 h-3.5 ${bookmarkedIds.includes(sideArt.id) ? 'fill-amber-500 text-amber-500' : ''}`} />
                           </button>
                         </div>
-                        <h3 className="text-sm font-serif font-bold text-stone-900 group-hover:text-emerald-900 transition-colors line-clamp-2 leading-snug">
+                        <h3 className="text-sm font-serif font-bold text-stone-900 group-hover:text-amber-600 transition-colors line-clamp-2 leading-snug">
                           {sideArt.title}
                         </h3>
                         <p className="text-xs text-stone-500 line-clamp-2 leading-relaxed">
@@ -429,7 +429,7 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
 
                       <div className="flex items-center justify-between pt-3 mt-3 border-t border-stone-100 text-[11px] text-stone-400">
                         <span>{sideArt.readingTimeMinutes} phút đọc</span>
-                        <span className="text-emerald-900 font-semibold flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+                        <span className="text-stone-900 font-bold flex items-center gap-1 group-hover:text-amber-600 group-hover:translate-x-1 transition-all">
                           <span>Chi tiết</span>
                           <ArrowRight className="w-3 h-3" />
                         </span>
@@ -444,7 +444,7 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
             <div>
               <div className="flex items-center justify-between pb-3 mb-6 border-b border-stone-200">
                 <h3 className="text-base sm:text-lg font-serif font-bold text-stone-900 flex items-center gap-2">
-                  <FileText className="w-4 h-4 text-emerald-800" />
+                  <FileText className="w-4 h-4 text-amber-500" />
                   <span>
                     {searchQuery ? `Kết quả tìm kiếm cho "${searchQuery}"` : 'Tất cả bài viết chuyên sâu'} ({filteredArticles.length})
                   </span>
@@ -457,7 +457,7 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
                       setSelectedCategory('all');
                       setTargetAudienceFilter('all');
                     }}
-                    className="text-xs font-semibold text-emerald-800 hover:underline cursor-pointer"
+                    className="text-xs font-semibold text-stone-700 hover:text-stone-950 hover:underline cursor-pointer"
                   >
                     Đặt lại bộ lọc
                   </button>
@@ -480,7 +480,7 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
                     <article
                       key={art.id}
                       onClick={() => setSelectedArticle(art)}
-                      className="group bg-white rounded-2xl border border-stone-200 hover:border-emerald-300 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between overflow-hidden shadow-2xs"
+                      className="group bg-white rounded-2xl border border-stone-200 hover:border-amber-400/60 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between overflow-hidden shadow-2xs"
                     >
                       {/* Thumbnail Header */}
                       <div className="relative aspect-[16/9] overflow-hidden bg-stone-100">
@@ -512,7 +512,7 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
                       {/* Content Body */}
                       <div className="p-5 flex-1 flex flex-col justify-between space-y-3">
                         <div className="space-y-1.5">
-                          <h4 className="text-sm font-serif font-bold text-stone-900 group-hover:text-emerald-900 transition-colors line-clamp-2 leading-snug">
+                          <h4 className="text-sm font-serif font-bold text-stone-900 group-hover:text-amber-600 transition-colors line-clamp-2 leading-snug">
                             {art.title}
                           </h4>
                           <p className="text-xs text-stone-500 line-clamp-2 leading-relaxed">
@@ -530,7 +530,7 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
                             <span>{art.difficultyLevel}</span>
                           </div>
 
-                          <span className="text-emerald-900 font-bold flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+                          <span className="text-stone-900 font-bold flex items-center gap-1 group-hover:text-amber-600 group-hover:translate-x-1 transition-all">
                             <span>Đọc tiếp</span>
                             <ArrowRight className="w-3 h-3" />
                           </span>
@@ -584,7 +584,7 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
                         {proj.title}
                       </h3>
 
-                      <p className="text-xs sm:text-sm text-emerald-900 font-medium">
+                      <p className="text-xs sm:text-sm text-stone-800 font-medium">
                         {proj.tagline}
                       </p>
                     </div>
@@ -608,14 +608,14 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
                     </div>
 
                     <div className="p-4 bg-emerald-50/60 rounded-2xl border border-emerald-200/80 space-y-2">
-                      <h4 className="font-bold text-emerald-950 flex items-center gap-1.5">
-                        <span className="w-2 h-2 rounded-full bg-emerald-700" />
+                      <h4 className="font-bold text-stone-900 flex items-center gap-1.5">
+                        <span className="w-2 h-2 rounded-full bg-amber-600" />
                         Mục tiêu trọng tâm
                       </h4>
                       <ul className="space-y-1 text-xs text-stone-700 leading-relaxed">
                         {proj.objectives.map((obj, oIdx) => (
                           <li key={oIdx} className="flex items-start gap-1.5">
-                            <span className="text-emerald-700 font-bold">•</span>
+                            <span className="text-amber-600 font-bold">•</span>
                             <span>{obj}</span>
                           </li>
                         ))}
@@ -631,7 +631,7 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       {proj.keyComponents.map((comp, cIdx) => (
                         <div key={cIdx} className="p-3.5 bg-white rounded-xl border border-stone-200 shadow-2xs space-y-1">
-                          <h5 className="text-xs font-bold text-emerald-950">{comp.title}</h5>
+                          <h5 className="text-xs font-bold text-stone-900">{comp.title}</h5>
                           <p className="text-[11px] text-stone-600 leading-relaxed">{comp.description}</p>
                         </div>
                       ))}
@@ -642,13 +642,13 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2 border-t border-stone-100 text-xs">
                     <div className="space-y-2">
                       <h5 className="font-bold text-stone-900 flex items-center gap-1.5">
-                        <ShieldCheck className="w-4 h-4 text-emerald-700" />
+                        <ShieldCheck className="w-4 h-4 text-amber-600" />
                         Kết quả đã được kiểm chứng thực tế
                       </h5>
                       <ul className="space-y-1 text-stone-600 pl-2">
                         {proj.verifiedOutcomes.map((out, outIdx) => (
                           <li key={outIdx} className="flex items-start gap-1.5">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 mt-0.5 shrink-0" />
+                            <CheckCircle2 className="w-3.5 h-3.5 text-amber-600 mt-0.5 shrink-0" />
                             <span>{out}</span>
                           </li>
                         ))}
@@ -672,7 +672,7 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
                           >
                             <span>{rm.phase} ({rm.timeline}): {rm.goal}</span>
                             {rm.isCurrent && (
-                              <span className="text-[9px] px-1.5 py-0.2 bg-amber-400 text-emerald-950 rounded font-bold ml-2">
+                              <span className="text-[9px] px-1.5 py-0.2 bg-amber-400 text-stone-950 rounded font-bold ml-2">
                                 HIỆN TẠI
                               </span>
                             )}
@@ -694,7 +694,7 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
                           href={proj.officialSources[0].url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-emerald-800 hover:underline inline-flex items-center gap-1 font-semibold"
+                          className="text-stone-700 hover:text-stone-950 hover:underline inline-flex items-center gap-1 font-semibold"
                         >
                           <span>Cổng thông tin</span>
                           <ExternalLink className="w-3 h-3" />
@@ -715,7 +715,7 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
           <div className="space-y-6">
             <div className="flex items-center justify-between pb-3 border-b border-stone-200">
               <h3 className="text-base font-serif font-bold text-stone-900 flex items-center gap-2">
-                <Bookmark className="w-4 h-4 text-emerald-800" />
+                <Bookmark className="w-4 h-4 text-amber-500" />
                 <span>Danh sách bài viết cẩm nang đã lưu ({bookmarkedIds.length})</span>
               </h3>
               {bookmarkedIds.length > 0 && (
@@ -741,7 +741,7 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
                 </p>
                 <button
                   onClick={() => setActiveMainView('articles')}
-                  className="mt-2 px-4 py-2 bg-emerald-900 text-white rounded-xl text-xs font-semibold cursor-pointer"
+                  className="mt-2 px-4 py-2 bg-stone-900 text-white rounded-xl text-xs font-semibold cursor-pointer hover:bg-stone-800"
                 >
                   Khám phá các bài viết
                 </button>
@@ -752,7 +752,7 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
                   <article
                     key={art.id}
                     onClick={() => setSelectedArticle(art)}
-                    className="group bg-white rounded-2xl border border-stone-200 hover:border-emerald-300 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between overflow-hidden shadow-2xs"
+                    className="group bg-white rounded-2xl border border-stone-200 hover:border-amber-400/60 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between overflow-hidden shadow-2xs"
                   >
                     <div className="relative aspect-[16/9] overflow-hidden bg-stone-100">
                       <img
@@ -770,7 +770,7 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
 
                     <div className="p-5 flex-1 flex flex-col justify-between space-y-3">
                       <div className="space-y-1.5">
-                        <span className="text-[10px] font-bold text-emerald-800 uppercase tracking-wider">
+                        <span className="text-[10px] font-bold text-stone-600 uppercase tracking-wider">
                           {art.categoryLabel}
                         </span>
                         <h4 className="text-sm font-serif font-bold text-stone-900 line-clamp-2 leading-snug">
@@ -783,7 +783,7 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
 
                       <div className="pt-3 border-t border-stone-100 flex items-center justify-between text-[11px] text-stone-400">
                         <span>{art.readingTimeMinutes} phút đọc</span>
-                        <span className="text-emerald-900 font-bold flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+                        <span className="text-stone-900 font-bold flex items-center gap-1 group-hover:text-amber-600 group-hover:translate-x-1 transition-all">
                           <span>Đọc tiếp</span>
                           <ArrowRight className="w-3 h-3" />
                         </span>

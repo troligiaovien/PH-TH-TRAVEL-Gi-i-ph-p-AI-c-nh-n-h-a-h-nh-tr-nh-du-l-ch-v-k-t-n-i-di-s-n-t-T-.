@@ -104,7 +104,7 @@ export const StartupModelSection: React.FC<StartupModelSectionProps> = ({ onShow
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="max-w-3xl mb-12">
-          <div className="flex items-center gap-2 text-xs font-semibold text-emerald-800 uppercase tracking-wider mb-2">
+          <div className="flex items-center gap-2 text-xs font-semibold text-amber-400 uppercase tracking-wider mb-2">
             <span>Khởi nghiệp đổi mới sáng tạo</span>
             <span aria-hidden="true">·</span>
             <span>Hồ sơ dự án học sinh</span>
@@ -136,9 +136,9 @@ export const StartupModelSection: React.FC<StartupModelSectionProps> = ({ onShow
           </div>
 
           {/* Solution */}
-          <div className="p-6 rounded-2xl bg-emerald-50/60 border border-emerald-200/80 space-y-4">
-            <div className="flex items-center gap-2 text-emerald-900 font-bold text-sm uppercase tracking-wider">
-              <Sparkles className="w-4 h-4 text-emerald-700" />
+          <div className="p-6 rounded-2xl bg-amber-500/10 border border-amber-500/30 space-y-4">
+            <div className="flex items-center gap-2 text-white font-bold text-sm uppercase tracking-wider">
+              <Sparkles className="w-4 h-4 text-amber-400" />
               <span>{STARTUP_PROJECT_DATA.solutionStatement.title}</span>
             </div>
             <div className="space-y-3">
@@ -193,7 +193,7 @@ export const StartupModelSection: React.FC<StartupModelSectionProps> = ({ onShow
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {STARTUP_PROJECT_DATA.developmentPhases.map((dev, i) => (
                 <div key={i} className="text-xs space-y-1">
-                  <div className="font-bold text-emerald-400">{dev.phase}</div>
+                  <div className="font-bold text-white">{dev.phase}</div>
                   <div className="text-stone-300 leading-relaxed">{dev.goal}</div>
                 </div>
               ))}
@@ -204,8 +204,8 @@ export const StartupModelSection: React.FC<StartupModelSectionProps> = ({ onShow
         {/* Partner Proposal Section & Form */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-5 space-y-4">
-            <div className="flex items-center gap-2 text-xs font-bold text-emerald-800 uppercase tracking-wider">
-              <HeartHandshake className="w-4 h-4 text-emerald-700" />
+            <div className="flex items-center gap-2 text-xs font-bold text-amber-700 uppercase tracking-wider">
+              <HeartHandshake className="w-4 h-4 text-amber-600" />
               <span>Dành cho đối tác địa phương</span>
             </div>
             <h3 className="text-2xl font-serif font-bold text-stone-900">

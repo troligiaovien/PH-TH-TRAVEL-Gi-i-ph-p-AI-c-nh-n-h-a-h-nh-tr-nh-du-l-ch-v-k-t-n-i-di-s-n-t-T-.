@@ -119,7 +119,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigateSection, uiSettings })
                 <li>• Trần Mạnh Phong</li>
                 <li>• Nguyễn Hải Đăng</li>
               </ul>
-              <div className="text-emerald-400 font-medium pt-0.5">
+              <div className="text-white font-medium pt-0.5">
                 Trường: THCS Đội Cấn
               </div>
             </div>
@@ -134,7 +134,10 @@ export const Footer: React.FC<FooterProps> = ({ onNavigateSection, uiSettings })
           <div>
             © {new Date().getFullYear()} PHÚ THỌ TRAVEL. Bản quyền dự án học sinh trường THCS Đội Cấn.
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] tracking-wider uppercase font-medium text-stone-400/90 px-2.5 py-0.5 rounded-md bg-stone-900 border border-stone-800/80">
+              PHIÊN BẢN 2.5
+            </span>
           </div>
         </div>
       </div>

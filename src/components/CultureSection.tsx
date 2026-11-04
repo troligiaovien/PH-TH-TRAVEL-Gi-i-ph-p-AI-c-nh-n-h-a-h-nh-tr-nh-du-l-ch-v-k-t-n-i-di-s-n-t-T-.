@@ -11,7 +11,7 @@ export const CultureSection: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="max-w-3xl mb-12">
-          <div className="flex items-center gap-2 text-xs font-semibold text-emerald-800 uppercase tracking-wider mb-2">
+          <div className="flex items-center gap-2 text-xs font-semibold text-amber-400 uppercase tracking-wider mb-2">
             <span>Không gian di sản</span>
             <span aria-hidden="true">·</span>
             <span>Văn hóa cội nguồn</span>
@@ -34,7 +34,7 @@ export const CultureSection: React.FC = () => {
               <div>
                 {/* Header Metadata */}
                 <div className="flex items-center justify-between text-xs text-stone-500 mb-3">
-                  <span className="font-semibold text-emerald-900">{article.categoryLabel}</span>
+                  <span className="font-semibold text-stone-900">{article.categoryLabel}</span>
                   <div className="flex items-center gap-1.5">
                     <Clock className="w-3.5 h-3.5" />
                     <span>{article.readTime}</span>
@@ -49,7 +49,7 @@ export const CultureSection: React.FC = () => {
                   </div>
                 )}
 
-                <h3 className="text-xl font-serif font-bold text-stone-900 group-hover:text-emerald-900 transition-colors">
+                <h3 className="text-xl font-serif font-bold text-stone-900 group-hover:text-amber-700 transition-colors">
                   {article.title}
                 </h3>
 
@@ -61,7 +61,7 @@ export const CultureSection: React.FC = () => {
                 <div className="mt-4 pt-4 border-t border-stone-100 space-y-1.5">
                   {article.keyHighlights.slice(0, 2).map((hl, idx) => (
                     <div key={idx} className="flex items-start gap-2 text-xs text-stone-700">
-                      <span className="text-emerald-800 font-bold">•</span>
+                      <span className="text-amber-600 font-bold">•</span>
                       <span className="line-clamp-2">{hl}</span>
                     </div>
                   ))}
@@ -76,7 +76,7 @@ export const CultureSection: React.FC = () => {
 
                 <button
                   onClick={() => setSelectedArticle(article)}
-                  className="px-4 py-2 text-xs font-semibold text-emerald-950 bg-stone-100 hover:bg-emerald-100/70 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1"
+                  className="px-4 py-2 text-xs font-semibold text-stone-900 bg-stone-100 hover:bg-amber-100/70 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1"
                 >
                   <span>Đọc bài viết</span>
                   <ChevronRight className="w-3.5 h-3.5" />
@@ -102,7 +102,7 @@ export const CultureSection: React.FC = () => {
             {/* Modal Header */}
             <div className="p-6 border-b border-stone-200 flex items-start justify-between bg-stone-50">
               <div>
-                <span className="text-xs font-semibold text-emerald-800 uppercase tracking-wider">
+                <span className="text-xs font-semibold text-amber-700 uppercase tracking-wider">
                   {selectedArticle.categoryLabel}
                 </span>
                 <h3 className="text-2xl font-serif font-bold text-stone-900 mt-1">
@@ -132,7 +132,7 @@ export const CultureSection: React.FC = () => {
                   key={idx}
                   className={`text-stone-700 leading-relaxed ${
                     idx === 0
-                      ? 'first-letter:text-4xl first-letter:font-serif first-letter:font-bold first-letter:float-left first-letter:mr-2.5 first-letter:text-emerald-950'
+                      ? 'first-letter:text-4xl first-letter:font-serif first-letter:font-bold first-letter:float-left first-letter:mr-2.5 first-letter:text-stone-900'
                       : ''
                   }`}
                 >
@@ -147,7 +147,7 @@ export const CultureSection: React.FC = () => {
                 <ul className="space-y-2">
                   {selectedArticle.keyHighlights.map((hl, i) => (
                     <li key={i} className="text-xs text-stone-700 flex items-start gap-2">
-                      <span className="text-emerald-800 font-bold">•</span>
+                      <span className="text-amber-600 font-bold">•</span>
                       <span>{hl}</span>
                     </li>
                   ))}

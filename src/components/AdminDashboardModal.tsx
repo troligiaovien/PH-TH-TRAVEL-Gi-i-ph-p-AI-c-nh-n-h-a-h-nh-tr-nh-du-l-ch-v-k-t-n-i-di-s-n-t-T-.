@@ -2293,7 +2293,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                     value={uiForm.heroTitle}
                     onChange={(e) => setUiForm((prev) => ({ ...prev, heroTitle: e.target.value }))}
                     className="w-full text-xs font-serif font-bold px-3 py-2 bg-white border border-stone-300 rounded-lg focus:outline-none focus:border-amber-500 leading-snug"
-                    placeholder="CHẠM MIỀN DI SẢN&#10;MỞ LỐI HÀNH TRÌNH"
+                    placeholder="Chạm miền di sản&#10;Chạm lối hành trình"
                   />
                 </div>
 

@@ -97,7 +97,7 @@ export const FavoritesDrawer: React.FC<FavoritesDrawerProps> = ({
                 </span>
                 <button
                   onClick={handleCopyList}
-                  className="font-semibold text-emerald-900 hover:underline flex items-center gap-1 cursor-pointer shrink-0"
+                  className="font-semibold text-stone-900 hover:underline flex items-center gap-1 cursor-pointer shrink-0"
                 >
                   <Copy className="w-3.5 h-3.5" />
                   <span>Sao chép danh sách</span>
@@ -136,7 +136,7 @@ export const FavoritesDrawer: React.FC<FavoritesDrawerProps> = ({
                         onSelectDestination(dest);
                         onClose();
                       }}
-                      className="font-semibold text-emerald-900 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                      className="font-bold text-stone-900 hover:text-amber-600 hover:underline inline-flex items-center gap-1 cursor-pointer"
                     >
                       <span>Xem chi tiết</span>
                       <ArrowRight className="w-3 h-3" />
@@ -146,7 +146,7 @@ export const FavoritesDrawer: React.FC<FavoritesDrawerProps> = ({
                       href={dest.googleMapsUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-stone-600 hover:text-emerald-900 inline-flex items-center gap-1 text-[11px]"
+                      className="text-stone-600 hover:text-stone-950 inline-flex items-center gap-1 text-[11px]"
                     >
                       <ExternalLink className="w-3 h-3" />
                       <span>Google Maps</span>

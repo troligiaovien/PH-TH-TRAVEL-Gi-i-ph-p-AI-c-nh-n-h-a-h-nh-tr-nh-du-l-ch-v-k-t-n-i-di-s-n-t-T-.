@@ -184,12 +184,12 @@ export const ArticleReaderModal: React.FC<ArticleReaderModalProps> = ({
           <div className="flex items-center gap-2 text-xs text-stone-500 overflow-hidden text-ellipsis whitespace-nowrap">
             <button
               onClick={onClose}
-              className="text-stone-700 hover:text-emerald-900 font-semibold cursor-pointer"
+              className="text-stone-700 hover:text-stone-950 font-semibold cursor-pointer"
             >
               Cẩm nang du lịch
             </button>
             <ChevronRight className="w-3.5 h-3.5 text-stone-400 shrink-0" />
-            <span className="text-emerald-900 font-medium truncate max-w-[200px] sm:max-w-[400px]">
+            <span className="text-stone-900 font-semibold truncate max-w-[200px] sm:max-w-[400px]">
               {article.categoryLabel}
             </span>
           </div>
@@ -265,7 +265,7 @@ export const ArticleReaderModal: React.FC<ArticleReaderModalProps> = ({
                   {article.readingTimeMinutes} phút đọc
                 </span>
                 <span className="inline-flex items-center gap-1 text-xs text-stone-300 bg-stone-800/80 px-2.5 py-0.5 rounded-full border border-stone-700">
-                  <Calendar className="w-3 h-3 text-emerald-400" />
+                  <Calendar className="w-3 h-3 text-amber-300" />
                   Cập nhật: {article.lastUpdated}
                 </span>
                 <span className="text-xs text-amber-300 font-medium bg-amber-950/80 px-2.5 py-0.5 rounded-full border border-amber-800">
@@ -298,8 +298,8 @@ export const ArticleReaderModal: React.FC<ArticleReaderModalProps> = ({
             {/* Left Column: Sticky Table of Contents (Desktop) */}
             <aside className="lg:col-span-4 hidden lg:block">
               <div className="sticky top-6 bg-white p-5 rounded-2xl border border-stone-200 shadow-xs space-y-4">
-                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-950 border-b border-stone-200 pb-2.5">
-                  <BookOpen className="w-4 h-4 text-emerald-800" />
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-stone-900 border-b border-stone-200 pb-2.5">
+                  <BookOpen className="w-4 h-4 text-amber-600" />
                   <span>Mục lục bài viết</span>
                 </div>
 
@@ -310,7 +310,7 @@ export const ArticleReaderModal: React.FC<ArticleReaderModalProps> = ({
                       onClick={() => scrollToSection(item.id)}
                       className={`w-full text-left py-1.5 px-2.5 rounded-lg transition-all cursor-pointer leading-snug flex items-start gap-2 ${
                         activeSectionId === item.id
-                          ? 'bg-emerald-50 text-emerald-950 font-bold border-l-3 border-emerald-800'
+                          ? 'bg-amber-50 text-stone-950 font-bold border-l-3 border-amber-600'
                           : 'text-stone-600 hover:text-stone-900 hover:bg-stone-50'
                       }`}
                     >
@@ -338,7 +338,7 @@ export const ArticleReaderModal: React.FC<ArticleReaderModalProps> = ({
                           onNavigateToTab('itineraries');
                         }
                       }}
-                      className="w-full mt-1 px-3 py-2 bg-amber-400 hover:bg-amber-300 text-emerald-950 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs cursor-pointer"
+                      className="w-full mt-1 px-3 py-2 bg-amber-400 hover:bg-amber-300 text-stone-950 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs cursor-pointer"
                     >
                       <span>Tạo lịch trình AI</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -353,14 +353,14 @@ export const ArticleReaderModal: React.FC<ArticleReaderModalProps> = ({
               {/* Key Takeaways Box */}
               {article.keyTakeaways && article.keyTakeaways.length > 0 && (
                 <div className="p-5 sm:p-6 bg-emerald-50/80 rounded-2xl border border-emerald-200/90 shadow-2xs space-y-3">
-                  <div className="flex items-center gap-2 text-emerald-950 font-bold text-sm tracking-tight">
-                    <ShieldCheck className="w-5 h-5 text-emerald-700" />
+                  <div className="flex items-center gap-2 text-stone-900 font-bold text-sm tracking-tight">
+                    <ShieldCheck className="w-5 h-5 text-amber-600" />
                     <span>Điểm cốt lõi cần nhớ (Key Takeaways)</span>
                   </div>
                   <ul className="space-y-2 text-xs sm:text-sm text-stone-800 leading-relaxed">
                     {article.keyTakeaways.map((point, pIdx) => (
                       <li key={pIdx} className="flex items-start gap-2.5">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-700 mt-0.5 shrink-0" />
+                        <CheckCircle2 className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" />
                         <span>{point}</span>
                       </li>
                     ))}
@@ -371,7 +371,7 @@ export const ArticleReaderModal: React.FC<ArticleReaderModalProps> = ({
               {/* Mobile Table of Contents Accordion */}
               <div className="block lg:hidden p-4 bg-white rounded-xl border border-stone-200">
                 <div className="flex items-center gap-2 text-xs font-bold text-stone-800 mb-2">
-                  <BookOpen className="w-4 h-4 text-emerald-800" />
+                  <BookOpen className="w-4 h-4 text-amber-600" />
                   <span>Mục lục nội dung</span>
                 </div>
                 <div className="grid grid-cols-1 gap-1 text-xs">
@@ -379,7 +379,7 @@ export const ArticleReaderModal: React.FC<ArticleReaderModalProps> = ({
                     <button
                       key={item.id}
                       onClick={() => scrollToSection(item.id)}
-                      className="text-left py-1 text-emerald-900 hover:underline flex items-center gap-1.5"
+                      className="text-left py-1 text-stone-800 hover:underline flex items-center gap-1.5"
                     >
                       <span>•</span>
                       <span>{item.title}</span>
@@ -412,8 +412,8 @@ export const ArticleReaderModal: React.FC<ArticleReaderModalProps> = ({
                       <div className="space-y-3 pt-1">
                         {section.bulletPoints.map((b, bIdx) => (
                           <div key={bIdx} className="p-3.5 bg-white rounded-xl border border-stone-200/90 shadow-2xs space-y-1">
-                            <h4 className="text-xs sm:text-sm font-bold text-emerald-950 flex items-center gap-1.5">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-800" />
+                            <h4 className="text-xs sm:text-sm font-bold text-stone-900 flex items-center gap-1.5">
+                              <span className="w-1.5 h-1.5 rounded-full bg-amber-600" />
                               {b.heading}
                             </h4>
                             <p className="text-xs sm:text-sm text-stone-600 leading-relaxed pl-3">
@@ -476,14 +476,14 @@ export const ArticleReaderModal: React.FC<ArticleReaderModalProps> = ({
                           section.callout.type === 'warning'
                             ? 'bg-amber-50 text-amber-950 border-amber-300'
                             : section.callout.type === 'tip'
-                            ? 'bg-emerald-50 text-emerald-950 border-emerald-300'
+                            ? 'bg-amber-50 text-amber-950 border-amber-300'
                             : 'bg-sky-50 text-sky-950 border-sky-300'
                         }`}
                       >
                         {section.callout.type === 'warning' ? (
                           <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
                         ) : (
-                          <Info className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
+                          <Info className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
                         )}
                         <div>
                           <h4 className="font-bold mb-0.5">{section.callout.title}</h4>
@@ -505,7 +505,7 @@ export const ArticleReaderModal: React.FC<ArticleReaderModalProps> = ({
                   <div className="space-y-4">
                     {article.practicalAdvice.map((adv, aIdx) => (
                       <div key={aIdx} className="p-4 bg-stone-50 rounded-xl border border-stone-200/80 space-y-2">
-                        <h4 className="text-xs sm:text-sm font-bold text-emerald-950">
+                        <h4 className="text-xs sm:text-sm font-bold text-stone-900">
                           {adv.tip}
                         </h4>
                         <div className="text-xs text-stone-700 leading-relaxed pl-2 border-l-2 border-amber-400 space-y-1">
@@ -544,7 +544,7 @@ export const ArticleReaderModal: React.FC<ArticleReaderModalProps> = ({
               {article.verifiedSources && article.verifiedSources.length > 0 && (
                 <div className="p-5 bg-stone-100 rounded-2xl border border-stone-200 space-y-3 text-xs text-stone-700">
                   <div className="flex items-center gap-2 font-bold text-stone-900 uppercase tracking-wider text-[11px]">
-                    <ShieldCheck className="w-4 h-4 text-emerald-800" />
+                    <ShieldCheck className="w-4 h-4 text-amber-600" />
                     <span>Nguồn tham khảo đã kiểm chứng</span>
                   </div>
                   <div className="space-y-2">
@@ -560,7 +560,7 @@ export const ArticleReaderModal: React.FC<ArticleReaderModalProps> = ({
                             href={src.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-emerald-800 hover:text-emerald-950 font-semibold inline-flex items-center gap-1 shrink-0 mt-1 sm:mt-0"
+                            className="text-stone-800 hover:text-stone-950 font-semibold inline-flex items-center gap-1 shrink-0 mt-1 sm:mt-0"
                           >
                             <span>Truy cập</span>
                             <ExternalLink className="w-3 h-3" />
@@ -598,7 +598,7 @@ export const ArticleReaderModal: React.FC<ArticleReaderModalProps> = ({
                           onNavigateToTab('itineraries');
                         }
                       }}
-                      className="px-4 py-2.5 bg-amber-400 hover:bg-amber-300 text-emerald-950 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all cursor-pointer shadow-xs"
+                      className="px-4 py-2.5 bg-amber-400 hover:bg-amber-300 text-stone-950 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all cursor-pointer shadow-xs"
                     >
                       <Sparkles className="w-4 h-4" />
                       <span>Tạo lịch trình từ cẩm nang này</span>
@@ -612,7 +612,7 @@ export const ArticleReaderModal: React.FC<ArticleReaderModalProps> = ({
                     }}
                     className="px-4 py-2.5 bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 border border-white/20 transition-all cursor-pointer"
                   >
-                    <MapPin className="w-4 h-4 text-emerald-400" />
+                    <MapPin className="w-4 h-4 text-white" />
                     <span>Xem vị trí trên bản đồ số</span>
                   </button>
                 </div>
@@ -642,7 +642,7 @@ export const ArticleReaderModal: React.FC<ArticleReaderModalProps> = ({
               {relatedArticles.length > 0 && (
                 <div className="pt-6 border-t border-stone-200 space-y-4">
                   <h3 className="text-base font-serif font-bold text-stone-900 flex items-center gap-2">
-                    <BookOpen className="w-4 h-4 text-emerald-800" />
+                    <BookOpen className="w-4 h-4 text-amber-600" />
                     <span>Bài viết liên quan nên đọc</span>
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -650,13 +650,13 @@ export const ArticleReaderModal: React.FC<ArticleReaderModalProps> = ({
                       <div
                         key={rel.id}
                         onClick={() => onSelectArticle(rel)}
-                        className="p-4 bg-white rounded-xl border border-stone-200 hover:border-emerald-300 hover:shadow-sm transition-all cursor-pointer flex flex-col justify-between"
+                        className="p-4 bg-white rounded-xl border border-stone-200 hover:border-amber-300 hover:shadow-sm transition-all cursor-pointer flex flex-col justify-between"
                       >
                         <div className="space-y-1">
-                          <span className="text-[10px] font-bold text-emerald-800 uppercase tracking-wider">
+                          <span className="text-[10px] font-bold text-amber-700 uppercase tracking-wider">
                             {rel.categoryLabel}
                           </span>
-                          <h4 className="text-xs sm:text-sm font-bold text-stone-900 line-clamp-2 hover:text-emerald-900 transition-colors">
+                          <h4 className="text-xs sm:text-sm font-bold text-stone-900 line-clamp-2 hover:text-amber-800 transition-colors">
                             {rel.title}
                           </h4>
                           <p className="text-xs text-stone-500 line-clamp-2 mt-1">
@@ -665,7 +665,7 @@ export const ArticleReaderModal: React.FC<ArticleReaderModalProps> = ({
                         </div>
                         <div className="flex items-center justify-between text-[11px] text-stone-400 pt-3 mt-2 border-t border-stone-100">
                           <span>{rel.readingTimeMinutes} phút đọc</span>
-                          <span className="text-emerald-800 font-semibold inline-flex items-center gap-1">
+                          <span className="text-amber-700 font-semibold inline-flex items-center gap-1">
                             Đọc tiếp <ArrowRight className="w-3 h-3" />
                           </span>
                         </div>

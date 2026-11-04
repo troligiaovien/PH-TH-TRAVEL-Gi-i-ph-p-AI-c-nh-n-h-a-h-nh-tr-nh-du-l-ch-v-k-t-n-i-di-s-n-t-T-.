@@ -19,16 +19,31 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   const [bgImgError, setBgImgError] = useState(false);
 
   // Parse title into lines (support multi-line stylized heading with full Vietnamese NFC normalization)
-  let rawTitle = (uiSettings?.heroTitle?.trim() || 'CHẠM MIỀN DI SẢN\nMỞ LỐI HÀNH TRÌNH').normalize('NFC');
+  let rawTitle = (uiSettings?.heroTitle?.trim() || 'Chạm miền di sản\nChạm lối hành trình').normalize('NFC');
   rawTitle = rawTitle
-    .replace(/CHẠM MIÊN DI SẴN/gi, 'CHẠM MIỀN DI SẢN')
-    .replace(/CHẠM MIÊN/gi, 'CHẠM MIỀN')
-    .replace(/DI SẴN/gi, 'DI SẢN')
-    .replace(/MỠ LÔI/gi, 'MỞ LỐI')
-    .replace(/MỠ LỐI/gi, 'MỞ LỐI')
-    .replace(/MỞ LÔI/gi, 'MỞ LỐI');
+    .replace(/CHẠM MIÊN DI SẴN/gi, 'Chạm miền Di sản')
+    .replace(/CHẠM MIỀN DI SẢN/gi, 'Chạm miền Di sản')
+    .replace(/CHẠM MIÊN/gi, 'Chạm miền')
+    .replace(/DI SẴN/gi, 'Di sản')
+    .replace(/MỠ LÔI HÀNH TRÌNH/gi, 'Mở lối Hành trình')
+    .replace(/MỞ LỐI HÀNH TRÌNH/gi, 'Mở lối Hành trình')
+    .replace(/CHẠM LỐI HÀNH TRÌNH/gi, 'Mở lối Hành trình')
+    .replace(/MỠ LÔI/gi, 'Mở lối')
+    .replace(/MỠ LỐI/gi, 'Mở lối')
+    .replace(/MỞ LÔI/gi, 'Mở lối');
 
-  const titleLines = rawTitle.split('\n').filter(Boolean);
+  const titleLines = rawTitle
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => {
+      const trimmed = line.trim();
+      if (!trimmed) return '';
+      // If line is ALL CAPS, convert to Sentence Case (first letter capitalized, rest lowercase)
+      if (trimmed === trimmed.toUpperCase() && trimmed !== trimmed.toLowerCase()) {
+        return trimmed.charAt(0).toUpperCase() + trimmed.slice(1).toLowerCase();
+      }
+      return trimmed;
+    });
 
   const kicker = uiSettings?.heroKicker || 'CỔNG THÔNG TIN DU LỊCH & DI SẢN THÔNG MINH TỈNH PHÚ THỌ';
   const subtitle = uiSettings?.heroSubtitle || 'Khám phá Đất Tổ Hùng Vương qua lăng kính công nghệ số. Lập lịch trình thông minh, tra cứu di sản văn hóa, ẩm thực danh tiếng và chỉ dẫn bản đồ chính xác.';
@@ -108,17 +123,19 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           <span>{kicker}</span>
         </div>
 
-        {/* Hero Headline: Sharp ("nhọn"), Flowing ("bay"), tight line-gap with full Vietnamese diacritic clearance */}
+        {/* Hero Headline: Playfair Display Italic - Sentence Case, soaring ("bay bổng"), closer line gap */}
         <h1 className="relative z-20 select-none overflow-visible pt-0.5 sm:pt-1">
           {titleLines.map((line, idx) => (
             <span
               key={idx}
-              className={`block transition-all duration-300 overflow-visible ${getTitleThemeClass()} ${
+              className={`block transition-all duration-300 overflow-visible italic font-hero-playfair ${getTitleThemeClass()} ${
                 idx === 0
-                  ? "font-['Lexend'] not-italic text-[62px] no-underline font-bold tracking-[0.06em] sm:tracking-[0.15em] uppercase pt-1 sm:pt-1.5 pb-0.5 leading-[1.12] sm:leading-[1.16]"
-                  : "mt-1 sm:mt-1.5 md:mt-2 font-['Lora'] not-italic text-2xl sm:text-4xl lg:text-5xl font-semibold tracking-[0.08em] sm:tracking-[0.18em] uppercase pt-1.5 sm:pt-2 pb-0.5 sm:pb-1 leading-[1.14] sm:leading-[1.18]"
+                  ? "text-4xl sm:text-6xl md:text-7xl lg:text-[72px] font-bold tracking-[0.01em] sm:tracking-[0.02em] pt-1 pb-0 sm:pb-0.5 leading-[1.08] sm:leading-[1.12]"
+                  : "mt-0.5 sm:mt-1 md:mt-1.5 text-3xl sm:text-5xl md:text-[48px] lg:text-[56px] font-semibold tracking-[0.01em] sm:tracking-[0.02em] pt-0 pb-1 sm:pb-1.5 leading-[1.08] sm:leading-[1.12]"
               }`}
               style={{
+                fontFamily: "'Playfair Display', Georgia, serif",
+                fontStyle: 'italic',
                 textRendering: 'geometricPrecision'
               }}
             >

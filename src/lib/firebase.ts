@@ -1444,7 +1444,7 @@ export function subscribeToAnnouncement(
 // -------------------------------------------------------------
 
 export const DEFAULT_UI_SETTINGS: AppUISettings = {
-  heroTitle: 'CHẠM MIỀN DI SẢN\nMỞ LỐI HÀNH TRÌNH',
+  heroTitle: 'Chạm miền di sản\nChạm lối hành trình',
   heroSubtitle: 'Khám phá Đất Tổ Hùng Vương qua lăng kính công nghệ số. Lập lịch trình thông minh, tra cứu di sản văn hóa, ẩm thực danh tiếng và chỉ dẫn bản đồ chính xác.',
   heroKicker: 'CỔNG THÔNG TIN DU LỊCH & DI SẢN THÔNG MINH TỈNH PHÚ THỌ',
   heroFontTheme: 'sharp_gold',
@@ -1462,14 +1462,30 @@ export const DEFAULT_UI_SETTINGS: AppUISettings = {
 export function sanitizeUISettings(settings?: Partial<AppUISettings> | null): AppUISettings {
   const merged: AppUISettings = { ...DEFAULT_UI_SETTINGS, ...(settings || {}) };
   if (merged.heroTitle) {
-    merged.heroTitle = merged.heroTitle
+    let title = merged.heroTitle
       .normalize('NFC')
-      .replace(/CHẠM MIÊN DI SẴN/gi, 'CHẠM MIỀN DI SẢN')
-      .replace(/CHẠM MIÊN/gi, 'CHẠM MIỀN')
-      .replace(/DI SẴN/gi, 'DI SẢN')
-      .replace(/MỠ LÔI/gi, 'MỞ LỐI')
-      .replace(/MỠ LỐI/gi, 'MỞ LỐI')
-      .replace(/MỞ LÔI/gi, 'MỞ LỐI');
+      .replace(/CHẠM MIÊN DI SẴN/gi, 'Chạm miền di sản')
+      .replace(/CHẠM MIỀN DI SẢN/gi, 'Chạm miền di sản')
+      .replace(/CHẠM MIÊN/gi, 'Chạm miền')
+      .replace(/DI SẴN/gi, 'di sản')
+      .replace(/MỠ LÔI HÀNH TRÌNH/gi, 'Chạm lối hành trình')
+      .replace(/MỞ LỐI HÀNH TRÌNH/gi, 'Chạm lối hành trình')
+      .replace(/CHẠM LỐI HÀNH TRÌNH/gi, 'Chạm lối hành trình')
+      .replace(/MỠ LÔI/gi, 'Chạm lối')
+      .replace(/MỠ LỐI/gi, 'Chạm lối')
+      .replace(/MỞ LÔI/gi, 'Chạm lối');
+
+    // Convert any legacy ALL CAPS lines to Sentence Case (first letter capital, rest lowercase)
+    merged.heroTitle = title
+      .split('\n')
+      .map((line) => {
+        const trimmed = line.trim();
+        if (trimmed && trimmed === trimmed.toUpperCase() && trimmed !== trimmed.toLowerCase()) {
+          return trimmed.charAt(0).toUpperCase() + trimmed.slice(1).toLowerCase();
+        }
+        return trimmed;
+      })
+      .join('\n');
   }
   return merged;
 }

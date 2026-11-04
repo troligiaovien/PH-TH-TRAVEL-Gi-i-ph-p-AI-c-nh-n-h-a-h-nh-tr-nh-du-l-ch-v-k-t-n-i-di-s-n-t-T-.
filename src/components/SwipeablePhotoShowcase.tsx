@@ -161,7 +161,7 @@ export const SwipeablePhotoShowcase: React.FC<SwipeablePhotoShowcaseProps> = ({
       {/* Top Header Bar */}
       <div className="absolute top-0 left-0 right-0 z-20 p-4 bg-gradient-to-b from-stone-950/80 via-stone-950/40 to-transparent flex items-center justify-between text-white">
         <div className="flex items-center gap-2">
-          <span className="px-2.5 py-1 rounded-full bg-emerald-900/90 text-emerald-200 text-xs font-semibold backdrop-blur-xs flex items-center gap-1.5 border border-emerald-500/30">
+          <span className="px-2.5 py-1 rounded-full bg-emerald-900/90 text-white text-xs font-semibold backdrop-blur-xs flex items-center gap-1.5 border border-emerald-500/30">
             <Camera className="w-3.5 h-3.5" />
             <span>Ảnh {currentIndex + 1} / {totalImages}</span>
           </span>

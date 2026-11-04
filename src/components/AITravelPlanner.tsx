@@ -104,6 +104,7 @@ export const AITravelPlanner: React.FC<AITravelPlannerProps> = ({
   const [mustVisitIds, setMustVisitIds] = useState<string[]>(['den-hung']);
 
   // Loading & Execution state
+  const [activePromptUsed, setActivePromptUsed] = useState<string>('');
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatingStep, setGeneratingStep] = useState<string>('');
   const [currentPlan, setCurrentPlan] = useState<AIItineraryPlan | null>(null);
@@ -187,20 +188,17 @@ export const AITravelPlanner: React.FC<AITravelPlannerProps> = ({
       return;
     }
 
+    setActivePromptUsed(textToUse);
     setIsGenerating(true);
-    setGeneratingStep('1/4: Đang phân tích nhu cầu và các ràng buộc của đoàn...');
+    setGeneratingStep('1/3: Gemini AI đang đọc và phân tích yêu cầu trong prompt...');
 
     const stepTimer1 = setTimeout(() => {
-      setGeneratingStep('2/4: Đối chiếu cơ sở dữ liệu 5 điểm đến và ma trận định tuyến đường bộ...');
-    }, 1200);
+      setGeneratingStep('2/3: Tuyển chọn các danh thắng chính xác ở Phú Thọ & tối ưu cung đường di chuyển...');
+    }, 1000);
 
     const stepTimer2 = setTimeout(() => {
-      setGeneratingStep('3/4: Tối ưu mốc thời gian, chi phí vé, ẩm thực và trạm dừng...');
-    }, 2500);
-
-    const stepTimer3 = setTimeout(() => {
-      setGeneratingStep('4/4: Hoàn tất sơ đồ dòng thời gian và cẩm nang chuyến đi...');
-    }, 3800);
+      setGeneratingStep('3/3: Hoàn tất chi tiết từng mốc thời gian, ẩm thực bản địa và ngân sách thực tế...');
+    }, 2200);
 
     try {
       const requestForm = buildRequestForm(textToUse);
@@ -232,7 +230,6 @@ export const AITravelPlanner: React.FC<AITravelPlannerProps> = ({
     } finally {
       clearTimeout(stepTimer1);
       clearTimeout(stepTimer2);
-      clearTimeout(stepTimer3);
       setIsGenerating(false);
       setGeneratingStep('');
     }
@@ -393,7 +390,7 @@ export const AITravelPlanner: React.FC<AITravelPlannerProps> = ({
               Cá nhân hóa theo từng thành viên, tối ưu từng cung đường cao tốc CT05 & QL32, dự toán từng khoản chi và kiểm chứng 100% dữ liệu thực địa từ Ban Quản lý các danh thắng Phú Thọ.
             </p>
 
-            <div className="flex flex-wrap items-center gap-2 sm:gap-4 pt-2 text-xs text-emerald-200 font-medium">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-4 pt-2 text-xs text-white font-medium">
               <span className="flex items-center gap-1 bg-white/10 px-2.5 py-1 rounded-lg backdrop-blur-xs">
                 <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
                 Dữ liệu kiểm chứng 100%
@@ -445,7 +442,7 @@ export const AITravelPlanner: React.FC<AITravelPlannerProps> = ({
                   className="p-4 rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100/80 transition-all flex flex-col justify-between"
                 >
                   <div className="space-y-1.5">
-                    <span className="text-[11px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full">
+                    <span className="text-[11px] font-bold text-stone-900 bg-stone-200 px-2 py-0.5 rounded-full">
                       {plan.durationLabel}
                     </span>
                     <h4 className="font-bold text-stone-900 text-sm line-clamp-2">{plan.title}</h4>
@@ -460,7 +457,7 @@ export const AITravelPlanner: React.FC<AITravelPlannerProps> = ({
                         setShowSavedList(false);
                         onShowToast(`Đã mở lịch trình "${plan.title}"`, 'success');
                       }}
-                      className="text-xs font-bold text-emerald-900 hover:underline flex items-center gap-1 cursor-pointer"
+                      className="text-xs font-bold text-stone-900 hover:text-amber-600 hover:underline flex items-center gap-1 cursor-pointer"
                     >
                       <span>Xem chi tiết</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -528,7 +525,7 @@ export const AITravelPlanner: React.FC<AITravelPlannerProps> = ({
 
             {/* Quick Inspiration Prompts Chips */}
             <div className="space-y-1.5">
-              <span className="text-[11px] font-semibold text-stone-500">Gợi ý nhanh theo nhu cầu phổ biến:</span>
+              <span className="text-[11px] font-semibold text-stone-400">Gợi ý nhanh theo nhu cầu phổ biến:</span>
               <div className="flex flex-wrap gap-2">
                 {QUICK_PROMPTS.map((prompt, idx) => (
                   <button
@@ -538,7 +535,7 @@ export const AITravelPlanner: React.FC<AITravelPlannerProps> = ({
                       handleGenerate(prompt);
                     }}
                     disabled={isGenerating}
-                    className="text-xs text-stone-700 bg-stone-100 hover:bg-emerald-50 hover:text-emerald-900 hover:border-emerald-300 border border-stone-200/80 px-3 py-1.5 rounded-xl transition-all cursor-pointer text-left"
+                    className="text-xs text-stone-200 bg-stone-900/80 hover:bg-stone-800 hover:text-amber-300 border border-emerald-900/80 px-3 py-1.5 rounded-xl transition-all cursor-pointer text-left shadow-2xs"
                   >
                     ✨ {prompt}
                   </button>
@@ -548,10 +545,10 @@ export const AITravelPlanner: React.FC<AITravelPlannerProps> = ({
           </div>
 
           {/* Toggle Advanced Parameters Form */}
-          <div className="pt-2 border-t border-stone-100 flex items-center justify-between">
+          <div className="pt-2 border-t border-emerald-950 flex items-center justify-between">
             <button
               onClick={() => setShowAdvancedForm(!showAdvancedForm)}
-              className="text-xs font-bold text-emerald-900 hover:text-emerald-700 flex items-center gap-1.5 cursor-pointer"
+              className="text-xs font-bold text-amber-300 hover:text-amber-200 flex items-center gap-1.5 cursor-pointer"
             >
               <SlidersHorizontal className="w-3.5 h-3.5" />
               <span>
@@ -809,7 +806,7 @@ export const AITravelPlanner: React.FC<AITravelPlannerProps> = ({
                         onClick={() => toggleInterest(interest)}
                         className={`px-2.5 py-1 rounded-lg text-xs font-medium border cursor-pointer ${
                           selectedInterests.includes(interest)
-                            ? 'bg-emerald-100 text-emerald-900 border-emerald-300 font-bold'
+                            ? 'bg-stone-900 text-white border-stone-800 font-bold'
                             : 'bg-white text-stone-600 border-stone-200'
                         }`}
                       >
@@ -852,14 +849,14 @@ export const AITravelPlanner: React.FC<AITravelPlannerProps> = ({
         {/* LIVE GENERATION PROGRESS STATE */}
         {/* ========================================================= */}
         {isGenerating && (
-          <div className="bg-white p-8 rounded-3xl border border-emerald-200 shadow-lg text-center space-y-4 animate-pulse">
-            <div className="w-14 h-14 mx-auto rounded-2xl bg-emerald-100 text-emerald-800 flex items-center justify-center">
+          <div className="bg-white p-8 rounded-3xl border border-stone-200 shadow-lg text-center space-y-4 animate-pulse">
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center">
               <Sparkles className="w-8 h-8 animate-spin" style={{ animationDuration: '3s' }} />
             </div>
             <h3 className="text-xl font-serif font-bold text-stone-900">
               AI Travel Planner đang tính toán...
             </h3>
-            <p className="text-sm font-medium text-emerald-800 max-w-lg mx-auto bg-emerald-50 py-2 px-4 rounded-xl border border-emerald-200/60">
+            <p className="text-sm font-medium text-stone-800 max-w-lg mx-auto bg-stone-100 py-2 px-4 rounded-xl border border-stone-200">
               {generatingStep}
             </p>
           </div>
@@ -875,10 +872,10 @@ export const AITravelPlanner: React.FC<AITravelPlannerProps> = ({
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-stone-100">
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-900 text-amber-300">
+                    <span className="px-3 py-1 rounded-full text-xs font-bold bg-stone-900 text-amber-300">
                       {currentPlan.durationLabel}
                     </span>
-                    <span className="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
+                    <span className="px-3 py-1 rounded-full text-xs font-semibold bg-stone-100 text-stone-800">
                       {currentPlan.variantLabel}
                     </span>
                     <span className="px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-900 flex items-center gap-1">
@@ -893,6 +890,14 @@ export const AITravelPlanner: React.FC<AITravelPlannerProps> = ({
                   <p className="text-sm text-stone-600 italic">
                     "{currentPlan.tagline}"
                   </p>
+                  {activePromptUsed && (
+                    <div className="inline-flex items-center gap-2 text-xs text-amber-900 bg-amber-50 px-3 py-1.5 rounded-xl border border-amber-200 mt-2">
+                      <Sparkles className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                      <span>
+                        Kiến tạo bởi <strong>Gemini AI</strong> theo prompt: <span className="font-semibold text-stone-900">"{activePromptUsed}"</span>
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Plan Action Toolbar (No Print) */}
@@ -901,8 +906,8 @@ export const AITravelPlanner: React.FC<AITravelPlannerProps> = ({
                     onClick={handleSavePlan}
                     className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-xs ${
                       isSaved
-                        ? 'bg-emerald-100 text-emerald-900 border border-emerald-300'
-                        : 'bg-emerald-900 hover:bg-emerald-800 text-white'
+                        ? 'bg-stone-900 text-white border border-stone-800'
+                        : 'bg-amber-400 hover:bg-amber-300 text-stone-950'
                     }`}
                   >
                     <Bookmark className="w-4 h-4" />
@@ -913,7 +918,7 @@ export const AITravelPlanner: React.FC<AITravelPlannerProps> = ({
                     onClick={handleCopyTextPlan}
                     className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-800 border border-stone-200 flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
-                    {copiedSuccess ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
+                    {copiedSuccess ? <Check className="w-4 h-4 text-amber-600" /> : <Copy className="w-4 h-4" />}
                     <span>{copiedSuccess ? 'Đã sao chép' : 'Sao chép văn bản'}</span>
                   </button>
 
@@ -980,13 +985,13 @@ export const AITravelPlanner: React.FC<AITravelPlannerProps> = ({
                 </div>
                 <div className="p-3 rounded-xl bg-stone-50 border border-stone-200">
                   <span className="text-stone-500 block text-[11px]">Tổng chi phí dự toán</span>
-                  <span className="font-bold text-emerald-900">
+                  <span className="font-bold text-stone-900">
                     {currentPlan.budget.totalEstimatedVND.toLocaleString('vi-VN')} VNĐ
                   </span>
                 </div>
                 <div className="p-3 rounded-xl bg-stone-50 border border-stone-200">
                   <span className="text-stone-500 block text-[11px]">Ước tính / người</span>
-                  <span className="font-bold text-emerald-900">
+                  <span className="font-bold text-stone-900">
                     {currentPlan.budget.costPerPersonVND.toLocaleString('vi-VN')} VNĐ
                   </span>
                 </div>
@@ -1010,7 +1015,7 @@ export const AITravelPlanner: React.FC<AITravelPlannerProps> = ({
             <div className="bg-white rounded-3xl border border-stone-200 shadow-md p-6 sm:p-8 space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-stone-100">
                 <div className="space-y-1">
-                  <div className="text-xs font-bold text-emerald-900 uppercase tracking-wider">
+                  <div className="text-xs font-bold text-stone-900 uppercase tracking-wider">
                     Dòng thời gian chi tiết
                   </div>
                   <h3 className="text-xl font-serif font-bold text-stone-900">
@@ -1026,7 +1031,7 @@ export const AITravelPlanner: React.FC<AITravelPlannerProps> = ({
                       onClick={() => setSelectedDayNumber(day.dayNumber)}
                       className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                         selectedDayNumber === day.dayNumber
-                          ? 'bg-emerald-900 text-white shadow-xs'
+                          ? 'bg-stone-900 text-white shadow-xs'
                           : 'text-stone-600 hover:text-stone-900'
                       }`}
                     >
@@ -1041,12 +1046,12 @@ export const AITravelPlanner: React.FC<AITravelPlannerProps> = ({
                 .filter((day) => day.dayNumber === selectedDayNumber)
                 .map((day) => (
                   <div key={day.dayNumber} className="space-y-6">
-                    <div className="p-4 bg-emerald-50/60 rounded-2xl border border-emerald-200/60 space-y-1">
+                    <div className="p-4 bg-stone-50 rounded-2xl border border-stone-200 space-y-1">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold uppercase tracking-wider text-emerald-900">
+                        <span className="text-xs font-bold uppercase tracking-wider text-stone-900">
                           Chủ đề: {day.theme}
                         </span>
-                        <span className="text-xs font-bold text-emerald-800">
+                        <span className="text-xs font-bold text-stone-800">
                           Chi phí Ngày {day.dayNumber}: ~{day.dayBudgetVND.toLocaleString('vi-VN')} VNĐ
                         </span>
                       </div>
@@ -1074,7 +1079,7 @@ export const AITravelPlanner: React.FC<AITravelPlannerProps> = ({
                                   <div className="p-1.5 rounded-lg bg-stone-100">
                                     {getActivityIcon(act.type)}
                                   </div>
-                                  <span className="text-xs font-bold text-emerald-900">
+                                  <span className="text-xs font-bold text-stone-900">
                                     {act.timeSlot}
                                   </span>
                                   {act.travelDistanceKm && act.travelDistanceKm > 0 ? (
@@ -1092,7 +1097,7 @@ export const AITravelPlanner: React.FC<AITravelPlannerProps> = ({
                                   </span>
                                   {act.costVerificationStatus === 'verified' && (
                                     <span
-                                      className="text-[10px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded font-bold"
+                                      className="text-[10px] text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded font-bold"
                                       title="Đã kiểm chứng nguồn dữ liệu"
                                     >
                                       ✓ Xác thực
@@ -1128,7 +1133,7 @@ export const AITravelPlanner: React.FC<AITravelPlannerProps> = ({
                                 {matchedDest && (
                                   <button
                                     onClick={() => onSelectDestination(matchedDest)}
-                                    className="ml-auto text-xs font-bold text-emerald-900 hover:underline flex items-center gap-1 cursor-pointer"
+                                    className="ml-auto text-xs font-bold text-stone-900 hover:text-amber-600 hover:underline flex items-center gap-1 cursor-pointer"
                                   >
                                     <span>Xem chi tiết danh thắng</span>
                                     <ArrowRight className="w-3.5 h-3.5" />
@@ -1138,8 +1143,8 @@ export const AITravelPlanner: React.FC<AITravelPlannerProps> = ({
 
                               {/* Contingency Plan if bad weather */}
                               {act.contingencyPlan && (
-                                <div className="p-2.5 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-900 flex items-start gap-2">
-                                  <CloudRain className="w-4 h-4 text-blue-700 shrink-0 mt-0.5" />
+                                <div className="p-2.5 rounded-xl bg-blue-50 border border-blue-200 text-xs text-stone-900 flex items-start gap-2">
+                                  <CloudRain className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                                   <div>
                                     <strong className="block text-[11px] uppercase tracking-wide">
                                       Phương án dự phòng thời tiết:
@@ -1162,7 +1167,7 @@ export const AITravelPlanner: React.FC<AITravelPlannerProps> = ({
             {/* ========================================================= */}
             <div className="bg-white rounded-3xl border border-stone-200 shadow-md p-6 sm:p-8 space-y-6">
               <div className="space-y-1 pb-4 border-b border-stone-100">
-                <div className="text-xs font-bold text-emerald-900 uppercase tracking-wider">
+                <div className="text-xs font-bold text-stone-900 uppercase tracking-wider">
                   Minh bạch tài chính
                 </div>
                 <h3 className="text-xl font-serif font-bold text-stone-900">
@@ -1221,8 +1226,8 @@ export const AITravelPlanner: React.FC<AITravelPlannerProps> = ({
             {/* AI REASONING & TRANSPARENCY CARD */}
             {/* ========================================================= */}
             <div className="bg-white rounded-3xl border border-stone-200 shadow-md p-6 sm:p-8 space-y-4">
-              <div className="flex items-center gap-2 text-xs font-bold text-emerald-900 uppercase tracking-wider">
-                <Info className="w-4 h-4 text-emerald-700" />
+              <div className="flex items-center gap-2 text-xs font-bold text-stone-900 uppercase tracking-wider">
+                <Info className="w-4 h-4 text-amber-600" />
                 <span>Vì sao AI chọn phương án này? (Minh bạch quyết định)</span>
               </div>
 
@@ -1254,7 +1259,7 @@ export const AITravelPlanner: React.FC<AITravelPlannerProps> = ({
             {/* ========================================================= */}
             <div className="bg-white rounded-3xl border border-stone-200 shadow-md p-6 sm:p-8 space-y-6">
               <div className="space-y-1 pb-4 border-b border-stone-100">
-                <div className="text-xs font-bold text-emerald-900 uppercase tracking-wider">
+                <div className="text-xs font-bold text-stone-900 uppercase tracking-wider">
                   Cẩm nang trước chuyến đi
                 </div>
                 <h3 className="text-xl font-serif font-bold text-stone-900">
@@ -1271,7 +1276,7 @@ export const AITravelPlanner: React.FC<AITravelPlannerProps> = ({
                   <ul className="space-y-1.5 text-stone-700">
                     {currentPlan.handbook.packingList.map((item, idx) => (
                       <li key={idx} className="flex items-start gap-2">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                        <CheckCircle2 className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
                         <span>{item}</span>
                       </li>
                     ))}
@@ -1302,7 +1307,7 @@ export const AITravelPlanner: React.FC<AITravelPlannerProps> = ({
                     {currentPlan.handbook.emergencyContacts.map((contact, idx) => (
                       <div key={idx} className="p-2.5 rounded-xl bg-stone-50 border border-stone-200">
                         <div className="font-bold text-stone-900">{contact.name}</div>
-                        <div className="text-emerald-800 font-bold">{contact.phone}</div>
+                        <div className="text-stone-900 font-bold">{contact.phone}</div>
                         {contact.address && (
                           <div className="text-[10px] text-stone-500">{contact.address}</div>
                         )}

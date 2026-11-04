@@ -168,7 +168,7 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
       subtitle: newPhotoSubtitle.trim() || 'Ảnh do du khách đóng góp',
       description: newPhotoDesc.trim() || 'Khoảnh khắc ghi lại tại danh thắng Đền Hùng.',
       tag: newPhotoTag || 'Ảnh đóng góp',
-      tagColor: 'bg-emerald-100 text-emerald-900 border-emerald-300',
+      tagColor: 'bg-amber-400/20 text-white border-amber-400/30',
       location: destination.name,
       photographerOrSource: 'Du khách đóng góp',
       url: newPhotoUrl || undefined,
@@ -398,13 +398,13 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
               {combinedGallery.length > 0 && (
                 <div>
                   <div className="flex items-center justify-between mb-3">
-                    <h4 className="text-xs uppercase font-bold tracking-wider text-emerald-950 flex items-center gap-1.5">
-                      <Camera className="w-4 h-4 text-emerald-700" />
+                    <h4 className="text-xs uppercase font-bold tracking-wider text-white flex items-center gap-1.5">
+                      <Camera className="w-4 h-4 text-amber-400" />
                       Không gian cảnh sắc & Kiến trúc tiêu biểu
                     </h4>
                     <button
                       onClick={() => setActiveTab('gallery')}
-                      className="text-xs font-semibold text-emerald-900 hover:text-emerald-700 inline-flex items-center gap-1 cursor-pointer"
+                      className="text-xs font-semibold text-white hover:text-amber-300 inline-flex items-center gap-1 cursor-pointer"
                     >
                       <span>Xem toàn bộ {combinedGallery.length} ảnh</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -450,7 +450,7 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
                           </div>
                         </div>
                         <div className="p-2.5 bg-white">
-                          <h5 className="text-xs font-semibold text-stone-900 line-clamp-1 group-hover:text-emerald-800 transition-colors">
+                          <h5 className="text-xs font-semibold text-stone-900 line-clamp-1 group-hover:text-amber-700 transition-colors">
                             {photo.title}
                           </h5>
                           <p className="text-[11px] text-stone-500 line-clamp-1 mt-0.5">
@@ -466,8 +466,8 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
               {/* Không gian và điểm nổi bật */}
               {destination.spatialHighlights && destination.spatialHighlights.length > 0 && (
                 <div>
-                  <h4 className="text-xs uppercase font-bold tracking-wider text-emerald-950 mb-2 flex items-center gap-1.5">
-                    <Sparkles className="w-4 h-4 text-emerald-700" />
+                  <h4 className="text-xs uppercase font-bold tracking-wider text-white mb-2 flex items-center gap-1.5">
+                    <Sparkles className="w-4 h-4 text-amber-400" />
                     Không gian và điểm nổi bật
                   </h4>
                   <div className="p-4 bg-emerald-50/60 rounded-xl border border-emerald-200/70 space-y-2.5">
@@ -484,8 +484,8 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
               {/* Những địa điểm nổi bật (Tây Thiên) */}
               {destination.prominentSpots && destination.prominentSpots.length > 0 && (
                 <div>
-                  <h4 className="text-xs uppercase font-bold tracking-wider text-emerald-950 mb-2 flex items-center gap-1.5">
-                    <Sparkles className="w-4 h-4 text-emerald-700" />
+                  <h4 className="text-xs uppercase font-bold tracking-wider text-white mb-2 flex items-center gap-1.5">
+                    <Sparkles className="w-4 h-4 text-amber-400" />
                     Những địa điểm nổi bật
                   </h4>
                   <div className="p-4 bg-emerald-50/60 rounded-xl border border-emerald-200/70 space-y-3">
@@ -497,7 +497,7 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       {destination.prominentSpots.map((spot, idx) => (
                         <div key={idx} className="p-3 bg-white rounded-lg border border-emerald-200/60 shadow-2xs">
-                          <div className="text-xs font-bold text-emerald-950 mb-1">{spot.name}</div>
+                          <div className="text-xs font-bold text-stone-900 mb-1">{spot.name}</div>
                           <div className="text-xs text-stone-700 leading-relaxed">{spot.description}</div>
                         </div>
                       ))}
@@ -509,8 +509,8 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
               {/* Cảnh quan và trải nghiệm */}
               {destination.landscapeExperience && (
                 <div>
-                  <h4 className="text-xs uppercase font-bold tracking-wider text-emerald-900 mb-2 flex items-center gap-1.5">
-                    <Compass className="w-4 h-4 text-emerald-700" />
+                  <h4 className="text-xs uppercase font-bold tracking-wider text-white mb-2 flex items-center gap-1.5">
+                    <Compass className="w-4 h-4 text-amber-400" />
                     Cảnh quan và trải nghiệm
                   </h4>
                   <div className="p-4 bg-emerald-50/50 rounded-xl border border-emerald-200/70 text-stone-800 leading-relaxed text-sm">
@@ -522,8 +522,8 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
               {/* Ý nghĩa và sức hấp dẫn */}
               {destination.culturalSignificance && (
                 <div>
-                  <h4 className="text-xs uppercase font-bold tracking-wider text-purple-900 mb-2 flex items-center gap-1.5">
-                    <Sparkles className="w-4 h-4 text-purple-700" />
+                  <h4 className="text-xs uppercase font-bold tracking-wider text-white mb-2 flex items-center gap-1.5">
+                    <Sparkles className="w-4 h-4 text-amber-400" />
                     Ý nghĩa và sức hấp dẫn
                   </h4>
                   <div className="p-4 bg-purple-50/50 rounded-xl border border-purple-200/70 text-stone-800 leading-relaxed text-sm">
@@ -535,8 +535,8 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
               {/* Thời điểm tham quan & Lưu ý dịch vụ */}
               {destination.visitingTimeNote && (
                 <div>
-                  <h4 className="text-xs uppercase font-bold tracking-wider text-amber-900 mb-2 flex items-center gap-1.5">
-                    <Calendar className="w-4 h-4 text-amber-700" />
+                  <h4 className="text-xs uppercase font-bold tracking-wider text-white mb-2 flex items-center gap-1.5">
+                    <Calendar className="w-4 h-4 text-amber-400" />
                     Thời điểm tham quan & Thông tin dịch vụ
                   </h4>
                   <div className="p-4 bg-amber-50/50 rounded-xl border border-amber-200/70 text-stone-800 leading-relaxed text-sm">
@@ -548,8 +548,8 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
               {/* Giá trị du lịch & Nghỉ dưỡng */}
               {destination.tourismValue && (
                 <div>
-                  <h4 className="text-xs uppercase font-bold tracking-wider text-sky-900 mb-2 flex items-center gap-1.5">
-                    <Sparkles className="w-4 h-4 text-sky-700" />
+                  <h4 className="text-xs uppercase font-bold tracking-wider text-white mb-2 flex items-center gap-1.5">
+                    <Sparkles className="w-4 h-4 text-amber-400" />
                     Giá trị du lịch & Nghỉ dưỡng
                   </h4>
                   <div className="p-4 bg-sky-50/50 rounded-xl border border-sky-200/70 text-stone-800 leading-relaxed text-sm">
@@ -654,8 +654,8 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
                   className="p-5 bg-stone-50 rounded-2xl border border-emerald-300 shadow-sm space-y-4 animate-in fade-in duration-200"
                 >
                   <div className="flex items-center justify-between border-b border-stone-200 pb-2">
-                    <span className="text-xs font-bold text-emerald-950 uppercase tracking-wider flex items-center gap-1.5">
-                      <Upload className="w-4 h-4 text-emerald-700" />
+                    <span className="text-xs font-bold text-stone-900 uppercase tracking-wider flex items-center gap-1.5">
+                      <Upload className="w-4 h-4 text-amber-600" />
                       Đóng góp hình ảnh cảnh đẹp
                     </span>
                     <button
@@ -706,7 +706,7 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
                         accept="image/*"
                         ref={fileInputRef}
                         onChange={handleFileUpload}
-                        className="w-full text-xs text-stone-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-100 file:text-emerald-900 hover:file:bg-emerald-200 cursor-pointer"
+                        className="w-full text-xs text-stone-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-stone-800 file:text-white hover:file:bg-stone-700 cursor-pointer"
                       />
                     </div>
 
@@ -868,11 +868,11 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
                         <div className="p-4 space-y-2.5">
                           <div className="flex items-start justify-between gap-2">
                             <div>
-                              <h4 className="text-sm font-serif font-bold text-stone-900 group-hover:text-emerald-900 transition-colors">
+                              <h4 className="text-sm font-serif font-bold text-stone-900 group-hover:text-amber-600 transition-colors">
                                 {photo.title}
                               </h4>
                               {photo.subtitle && (
-                                <p className="text-xs font-medium text-emerald-850 mt-0.5">
+                                <p className="text-xs font-medium text-stone-600 mt-0.5">
                                   {photo.subtitle}
                                 </p>
                               )}
@@ -905,13 +905,13 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
                       {/* Photo Card Footer */}
                       <div className="px-4 py-2.5 bg-stone-50 border-t border-stone-100 flex items-center justify-between text-xs">
                         <span className="text-[11px] text-stone-500 flex items-center gap-1">
-                          <MapPin className="w-3 h-3 text-emerald-700" />
+                          <MapPin className="w-3 h-3 text-amber-600" />
                           <span>{photo.location}</span>
                         </span>
 
                         <button
                           onClick={() => setLightboxImageIndex(index)}
-                          className="font-semibold text-emerald-900 hover:underline flex items-center gap-1 cursor-pointer"
+                          className="font-bold text-stone-900 hover:text-amber-600 hover:underline flex items-center gap-1 cursor-pointer"
                         >
                           <span>Xem ảnh</span>
                           <span>→</span>
@@ -927,7 +927,7 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
           {/* TAB 3: ACTIVITIES */}
           {activeTab === 'activities' && (
             <div className="space-y-4">
-              <h4 className="text-xs uppercase font-bold tracking-wider text-emerald-900 mb-2">
+              <h4 className="text-xs uppercase font-bold tracking-wider text-white mb-2">
                 Trải nghiệm du khách không nên bỏ lỡ
               </h4>
               <div className="divide-y divide-stone-100 bg-stone-50 rounded-xl border border-stone-200 p-2">
@@ -978,9 +978,9 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
 
               {/* Interactive Mini Leaflet Map */}
               <div className="space-y-2">
-                <div className="flex items-center justify-between text-xs text-stone-600 font-semibold px-1">
+                <div className="flex items-center justify-between text-xs text-stone-300 font-semibold px-1">
                   <span>Bản đồ vị trí tương tác (OpenStreetMap)</span>
-                  <span className="text-emerald-800 font-bold">Thu phóng & Di chuyển tự do</span>
+                  <span className="text-white font-bold">Thu phóng & Di chuyển tự do</span>
                 </div>
                 <DestinationMiniMap destination={destination} />
               </div>
@@ -1006,7 +1006,7 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
                   className="p-3.5 bg-stone-900 hover:bg-stone-800 text-white rounded-xl text-xs font-semibold transition-colors flex items-center justify-between shadow-xs cursor-pointer"
                 >
                   <span className="flex items-center gap-2">
-                    <Globe className="w-4 h-4 text-emerald-400" />
+                    <Globe className="w-4 h-4 text-white" />
                     Khám phá địa hình 3D Earth
                   </span>
                   <span>↗</span>
@@ -1029,7 +1029,7 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
                     className="p-3 text-left bg-stone-50 hover:bg-stone-100 rounded-xl border border-stone-200 transition-colors cursor-pointer group"
                   >
                     <div className="text-[10px] text-stone-500">{rel.district}</div>
-                    <div className="text-xs font-bold text-stone-900 group-hover:text-emerald-900 transition-colors mt-0.5 line-clamp-1">
+                    <div className="text-xs font-bold text-stone-900 group-hover:text-amber-600 transition-colors mt-0.5 line-clamp-1">
                       {rel.name}
                     </div>
                   </button>
@@ -1052,7 +1052,7 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
         <div className="p-4 bg-stone-50 border-t border-stone-200 flex items-center justify-between">
           <button
             onClick={() => setActiveTab('gallery')}
-            className="text-xs font-semibold text-emerald-900 hover:underline inline-flex items-center gap-1 cursor-pointer"
+            className="text-xs font-bold text-stone-900 hover:text-amber-600 hover:underline inline-flex items-center gap-1 cursor-pointer"
           >
             <Camera className="w-3.5 h-3.5" />
             <span>Xem bộ sưu tập {combinedGallery.length} góc cảnh đẹp</span>
@@ -1080,7 +1080,7 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
             {/* Lightbox Controls */}
             <div className="p-4 flex items-center justify-between border-b border-stone-800">
               <div className="flex items-center gap-2">
-                <span className="px-2.5 py-1 rounded-md bg-emerald-900/80 text-emerald-200 text-xs font-semibold">
+                <span className="px-2.5 py-1 rounded-md bg-emerald-900/80 text-white text-xs font-semibold">
                   {currentLightboxImage.tag}
                 </span>
                 <span className="text-xs text-stone-400 font-mono">

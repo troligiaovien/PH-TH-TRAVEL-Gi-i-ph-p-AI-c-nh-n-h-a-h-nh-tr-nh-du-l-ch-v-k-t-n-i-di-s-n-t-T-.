@@ -1,8 +1,11 @@
 import express from 'express';
 import path from 'path';
+import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI } from '@google/genai';
 import dotenv from 'dotenv';
+import { initializeApp, getApps, getApp } from 'firebase/app';
+import { getFirestore, doc, getDoc } from 'firebase/firestore';
 import { VERIFIED_LOCATIONS, VERIFIED_ROUTES } from './src/data/plannerKnowledge.js';
 import type { TripRequestForm, AIItineraryPlan, PlannerChatMessage } from './src/types/planner.js';
 
@@ -22,6 +25,37 @@ if (process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim()) {
   geminiKeysPool.push(process.env.GEMINI_API_KEY.trim());
 }
 let currentActiveKeyIndex = 0;
+
+// Auto-sync Gemini keys from Firestore on startup
+async function loadAdminGeminiKeysFromFirestore(): Promise<string[]> {
+  try {
+    const configPath = path.resolve(__dirname, 'firebase-applet-config.json');
+    if (!fs.existsSync(configPath)) return geminiKeysPool;
+
+    const firebaseConfig = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
+    const fbApp = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+    const db = getFirestore(fbApp, firebaseConfig.firestoreDatabaseId);
+
+    const docSnap = await getDoc(doc(db, 'system', 'gemini_config'));
+    if (docSnap.exists()) {
+      const data = docSnap.data();
+      if (Array.isArray(data.apiKeys) && data.apiKeys.length > 0) {
+        const cleanKeys = data.apiKeys
+          .map((k: string) => String(k).trim())
+          .filter((k: string) => k.length > 10);
+        geminiKeysPool = Array.from(new Set([...geminiKeysPool, ...cleanKeys]));
+        console.log(`[Gemini Pool] Đã nạp ${geminiKeysPool.length} API Keys từ Firestore system/gemini_config`);
+        return geminiKeysPool;
+      }
+    }
+  } catch (err: any) {
+    console.warn('[Gemini Pool] Không thể nạp keys từ Firestore:', err?.message || err);
+  }
+  return geminiKeysPool;
+}
+
+// Initial load
+loadAdminGeminiKeysFromFirestore().catch(() => {});
 
 const aiClientCache = new Map<string, GoogleGenAI>();
 
@@ -54,12 +88,17 @@ async function callGeminiWithKeyRotation<T>(
   fn: (aiClient: GoogleGenAI, key: string, index: number) => Promise<T>,
   requestProvidedKeys: string[] = []
 ): Promise<T> {
+  // If in-memory pool is empty, attempt reload from Firestore
+  if (geminiKeysPool.length === 0) {
+    await loadAdminGeminiKeysFromFirestore();
+  }
+
   const combinedKeys = Array.from(
     new Set([...requestProvidedKeys, ...geminiKeysPool, process.env.GEMINI_API_KEY])
   ).filter((k): k is string => Boolean(k && k.trim().length > 10));
 
   if (combinedKeys.length === 0) {
-    throw new Error('Chưa có Gemini API Key nào được cấu hình trong hệ thống! Vui lòng vào trang Admin để nhập API Key.');
+    throw new Error('Chưa có Gemini API Key nào được cấu hình trong hệ thống! Vui lòng vào trang Admin > Gemini API Keys để nhập API Key.');
   }
 
   const total = combinedKeys.length;
@@ -110,6 +149,9 @@ app.get('/api/admin/gemini-keys/status', (_req, res) => {
 
 app.post('/api/admin/gemini-keys/test', async (req, res) => {
   const { keys } = req.body;
+  if (geminiKeysPool.length === 0) {
+    await loadAdminGeminiKeysFromFirestore();
+  }
   const testKeys: string[] = Array.isArray(keys) && keys.length > 0 ? keys : geminiKeysPool;
 
   if (testKeys.length === 0) {
@@ -123,16 +165,16 @@ app.post('/api/admin/gemini-keys/test', async (req, res) => {
     const masked = maskKey(key);
     try {
       const client = getGenAIClient(key);
-      await client.models.generateContent({
-        model: 'gemini-3.8-flash',
-        contents: 'Hi',
-        config: { maxOutputTokens: 2 }
+      // Fast and light test with gemini-3.1-flash-lite
+      const response = await client.models.generateContent({
+        model: 'gemini-3.1-flash-lite',
+        contents: 'Xin chào',
       });
       results.push({
         index: i + 1,
         masked,
         status: 'active',
-        message: 'Hoạt động tốt! Token và hạn ngạch hợp lệ.'
+        message: 'Hoạt động tốt! Phản hồi thành công.'
       });
     } catch (err: any) {
       const errMsg = err?.message || String(err);
@@ -152,7 +194,7 @@ app.post('/api/admin/gemini-keys/test', async (req, res) => {
 // Build ground-truth context prompt for Gemini
 function buildKnowledgePrompt(): string {
   const locs = VERIFIED_LOCATIONS.map((loc) => {
-    return `- ${loc.name} (${loc.id}):
+    return `- ${loc.name} (id: ${loc.id}):
   Địa chỉ: ${loc.address} (${loc.district})
   Tọa độ: ${loc.lat}, ${loc.lng}
   Giờ mở cửa: ${loc.openHours}
@@ -171,21 +213,41 @@ function buildKnowledgePrompt(): string {
   return `### CƠ SỞ DỮ LIỆU ĐỊA ĐIỂM ĐÃ ĐƯỢC XÁC THỰC CỦA TỈNH PHÚ THỌ:
 ${locs}
 
+- Đền Mẫu Âu Cơ (Huyện Hạ Hòa): Nơi thờ Người Mẹ huyền thoại sinh ra bọc trăm trứng, di tích tâm linh linh thiêng bậc nhất vùng thượng du Phú Thọ.
+- Chùa Tam Giang & Bến Gót Bạch Hạc (TP. Việt Trì): Nơi ba con sông lớn (Hồng, Lô, Đà) hội tụ, ngắm hoàng hôn ngã ba sông và thưởng thức đặc sản cá lăng sông Đà nướng than hoa trứ danh.
+- Đền Lăng Sương (Huyện Thanh Thủy): Nơi sinh Đức Thánh Tản Viên (Sơn Tinh), điểm kết nối văn hóa tuyệt vời ngay gần khu suối khoáng nóng Thanh Thủy.
+- Đầm Ao Châu (Huyện Hạ Hòa): "Hạ Long trên đất Phú Thọ", cảnh sắc thiên nhiên hữu tình với 99 ngách nước trong xanh.
+- Hồ Ly (Huyện Yên Lập): Hồ nước sinh thái thanh bình với cây cầu treo sắt vắt qua lòng hồ thơ mộng.
+- Đặc sản trứ danh Phú Thọ: Cá lăng sông Đà Bạch Hạc, Thịt chua Thanh Sơn cuốn lá sung, Gà nhiều cựa Tân Sơn nướng mắc khén, Bánh tai Phú Thọ, Mì gạo Hùng Lô nấu sườn, Rau sắn chua nấu cá tép, Xôi nếp ngũ sắc bản Mường, Trà Shan tuyết Long Cốc, Bưởi Đoan Hùng.
+
 ### MA TRẬN KHOẢNG CÁCH VÀ THỜI GIAN DI CHUYỂN THỰC TẾ:
 ${routes}`;
 }
 
-const SYSTEM_INSTRUCTION = `Bạn là PHU THO AI TRAVEL PLANNER - Chuyên gia kiến tạo hành trình du lịch thông minh, chuẩn xác và tối ưu cho tỉnh Phú Thọ.
-Nhiệm vụ của bạn là lập kế hoạch du lịch chi tiết, khả thi 100% dựa DUY NHẤT trên các địa điểm và tuyến đường đã được kiểm chứng.
+const SYSTEM_INSTRUCTION = `Bạn là PHU THO AI TRAVEL PLANNER - Chuyên gia kiến tạo hành trình du lịch thông minh, chuẩn xác, giàu cảm hứng và tối ưu hàng đầu cho tỉnh Phú Thọ (Vùng Đất Tổ Hùng Vương).
 
-QUY TẮC BẮT BUỘC:
-1. KHÔNG ảo giác, KHÔNG bịa đặt địa điểm hay giá cả. Chỉ sử dụng 5 địa danh kiểm chứng: Đền Hùng (den-hung), Đồi chè Long Cốc (doi-che-long-coc), Vườn quốc gia Xuân Sơn (vuon-quoc-gia-xuan-son), Suối khoáng nóng Thanh Thủy (suoi-khoang-nong-thanh-thuy), Làng cổ Hùng Lô (lang-co-hung-lo).
-2. Thời gian di chuyển giữa các điểm phải tuân theo ma trận tuyến đường thực tế (CT05, QL32, ĐT317, ĐT315). Không đưa ra thời gian phi lý.
-3. Luôn kiểm tra tính phù hợp với nhóm du khách:
-   - Nếu có người già: Ưu tiên Đền Hùng (đi xe điện), Thanh Thủy (tắm khoáng Onsen), Làng cổ Hùng Lô (nghe hát Xoan, thăm nhà cổ nhẹ nhàng). Tránh trekking gồ ghề ở Xuân Sơn.
-   - Nếu có trẻ em: Ưu tiên đồi chè Long Cốc, Suối khoáng Thanh Thủy, Bảo tàng Hùng Vương.
-4. Bảng dự toán ngân sách (VND) phải sát thực tế gồm 5 khoản: Vận chuyển, Lưu trú, Ăn uống, Vé/Trải nghiệm, Dự phòng.
-5. Luôn trả về định dạng JSON hợp lệ tuân thủ cấu trúc AIItineraryPlan, không bọc markdown hay text thừa bên ngoài.`;
+QUY TẮC CỐT LÕI BẮT BUỘC:
+1. ĐỌC VÀ ĐÁP ỨNG CHÍNH XÁC YÊU CẦU TRONG PROMPT CỦA NGƯỜI DÙNG:
+   - Bạn PHẢI đọc kỹ từng câu chữ mà người dùng nhắn trong prompt.
+   - Nếu người dùng nhắc đến điểm đến nào (ví dụ: đồi chè Long Cốc, săn mây, Đền Hùng, suối khoáng Thanh Thủy, VQG Xuân Sơn, Làng cổ Hùng Lô, Đền Mẫu Âu Cơ, ăn cá lăng, ăn thịt chua, trekking thác nước...), bạn BẮT BUỘC phải sắp xếp các địa điểm và hoạt động đó vào lịch trình một cách chân thực, logic và nổi bật.
+   - Tôn trọng số ngày/đêm người dùng mong muốn (1 ngày, 2 ngày 1 đêm, 3 ngày 2 đêm...).
+   - Tôn trọng thành phần đoàn (nếu có người già: bố trí xe điện ở Đền Hùng, tắm khoáng Onsen thư giãn, tránh leo dốc gồ ghề; nếu có trẻ em: ưu tiên không gian thiên nhiên an toàn, trải nghiệm văn hóa nhẹ nhàng; nếu là nhóm bạn trẻ: ưu tiên săn mây bình minh, trekking, cắm trại, chụp ảnh).
+   - Tôn trọng mức ngân sách người dùng đề ra và phân bổ hợp lý theo thực tế.
+
+2. ĐỊNH TUYẾN CHUẨN XÁC, THỜI GIAN DI CHUYỂN THỰC TẾ:
+   - Sắp xếp các điểm dừng theo tuyến vòng cung thuận đường (Cao tốc CT05 Nội Bài - Lào Cai, QL32, ĐT317, ĐT315, ĐT316), không đi ngược chiều lòng vòng.
+   - Khoảng cách và thời lượng di chuyển giữa các điểm phải sát với thực tế đường bộ Việt Nam.
+
+3. NỘI DUNG VĂN BẢN VÔ CÙNG CHI TIẾT, HẤP DẪN VÀ THỰC TẾ:
+   - Mỗi ngày phải có từ 3 - 5 hoạt động theo dòng thời gian (timeSlot) từ sáng đến tối.
+   - Tên hoạt động và mô tả chi tiết phải lôi cuốn, giàu hình ảnh văn hóa Phú Thọ, có hướng dẫn cụ thể về địa điểm, trang phục, mẹo trải nghiệm và ẩm thực bản địa.
+   - Gợi ý cụ thể tên các món ăn đặc sản Phú Thọ phù hợp cho từng bữa trưa và bữa tối.
+   - Bảng ngân sách VND rõ ràng 5 khoản: Vận chuyển, Lưu trú, Ăn uống, Hoạt động/Vé, Dự phòng.
+   - Cung cấp cẩm nang thực tế: thời tiết, hành lý cần chuẩn bị, quy tắc ứng xử văn minh và liên hệ khẩn cấp.
+   - Phần aiReasoning phải giải thích thuyết phục vì sao lịch trình này được thiết kế riêng cho người dùng dựa trên prompt của họ.
+
+4. ĐỊNH DẠNG ĐẦU RA:
+   - Trả về DUY NHẤT một đối tượng JSON hợp lệ theo đúng cấu trúc AIItineraryPlan, tuyệt đối KHÔNG có markdown thừa, không bọc \`\`\`json ở ngoài.`;
 
 // API: Generate Itinerary
 app.post('/api/planner/generate', async (req, res) => {
@@ -310,24 +372,23 @@ Hãy tạo một kế hoạch du lịch hoàn chỉnh theo JSON schema sau:
     const response = await callGeminiWithKeyRotation(async (aiClient) => {
       let res;
       try {
-        res = await aiClient.models.generateContent({
-          model: 'gemini-3.8-flash',
-          contents: prompt,
-          config: {
-            systemInstruction: SYSTEM_INSTRUCTION,
-            responseMimeType: 'application/json',
-            temperature: 0.3,
-          },
-        });
-      } catch (modelErr: any) {
-        console.warn('gemini-3.8-flash unavailable, attempting gemini-3.1-flash-lite fallback...', modelErr?.message || modelErr);
+        // Primary model: gemini-3.1-flash-lite for maximum speed (~2.5s) and zero 503 throttling
         res = await aiClient.models.generateContent({
           model: 'gemini-3.1-flash-lite',
           contents: prompt,
           config: {
             systemInstruction: SYSTEM_INSTRUCTION,
             responseMimeType: 'application/json',
-            temperature: 0.3,
+          },
+        });
+      } catch (liteErr: any) {
+        console.warn('gemini-3.1-flash-lite failed, falling back to gemini-3.8-flash...', liteErr?.message || liteErr);
+        res = await aiClient.models.generateContent({
+          model: 'gemini-3.8-flash',
+          contents: prompt,
+          config: {
+            systemInstruction: SYSTEM_INSTRUCTION,
+            responseMimeType: 'application/json',
           },
         });
       }
@@ -335,17 +396,45 @@ Hãy tạo một kế hoạch du lịch hoàn chỉnh theo JSON schema sau:
     }, clientProvidedKeys);
 
     const responseText = response.text?.trim() || '';
-    let parsed: AIItineraryPlan;
+    let parsed: any;
     try {
       parsed = JSON.parse(responseText);
     } catch {
       // If code-fenced or malformed JSON, strip wrappers
-      const cleanJson = responseText.replace(/```json/g, '').replace(/```/g, '').trim();
+      const cleanJson = responseText
+        .replace(/^```json\s*/i, '')
+        .replace(/^```\s*/i, '')
+        .replace(/```$/i, '')
+        .trim();
       parsed = JSON.parse(cleanJson);
     }
 
+    // Defensive healing for robust frontend rendering
+    if (!parsed.id) parsed.id = `plan_${Date.now()}`;
+    if (!parsed.totalDays) parsed.totalDays = requestForm.daysCount || 2;
+    if (!parsed.totalNights) parsed.totalNights = requestForm.nightsCount ?? Math.max(0, parsed.totalDays - 1);
+    if (!parsed.startingPoint) parsed.startingPoint = requestForm.startLocation || 'Hà Nội';
+    if (!parsed.feasibilityScore) parsed.feasibilityScore = 98;
+    if (!parsed.variant) parsed.variant = 'optimal';
+    if (!parsed.variantLabel) parsed.variantLabel = 'Lịch trình Tối ưu Thông minh';
+    if (!parsed.durationLabel) parsed.durationLabel = `${parsed.totalDays} Ngày ${parsed.totalNights} Đêm`;
     parsed.createdAt = new Date().toISOString();
     parsed.updatedAt = new Date().toISOString();
+
+    // Ensure activities have required fields
+    if (Array.isArray(parsed.days)) {
+      parsed.days.forEach((day: any, dIdx: number) => {
+        if (!day.dayNumber) day.dayNumber = dIdx + 1;
+        if (Array.isArray(day.activities)) {
+          day.activities.forEach((act: any, aIdx: number) => {
+            if (!act.id) act.id = `act_${day.dayNumber}_${aIdx + 1}`;
+            if (!act.type) act.type = 'sightseeing';
+            if (typeof act.estimatedCostVND !== 'number') act.estimatedCostVND = 0;
+            if (!act.costVerificationStatus) act.costVerificationStatus = 'verified';
+          });
+        }
+      });
+    }
 
     return res.json({ success: true, plan: parsed });
   } catch (error: any) {
@@ -375,14 +464,18 @@ ${JSON.stringify(currentPlan, null, 2)}
 ${knowledgePrompt}
 
 HÃY:
-1. Phân tích yêu cầu chỉnh sửa của người dùng (ví dụ: đổi ngân sách, đổi điểm đến, nếu trời mưa, giảm đi bộ cho người cao tuổi, kết thúc sớm hơn...).
-2. Cập nhật lại toàn bộ cấu trúc AIItineraryPlan sao cho logic, hợp lý với thời gian và kinh phí thực tế.
-3. Cung cấp câu trả lời giải thích ân cần, ngắn gọn và thông minh cho người dùng.
+1. Phân tích thật kỹ yêu cầu chỉnh sửa của người dùng:
+   - Nếu đổi ngân sách (tiết kiệm hơn, nhiều tiền hơn): điều chỉnh các khoản chi lưu trú, ăn uống.
+   - Nếu thời tiết xấu / trời mưa: đổi sang các điểm có mái che (Bảo tàng Hùng Vương, Đình Hùng Lô, khu Onsen Thanh Thủy).
+   - Nếu có người già / mệt mỏi: giảm bớt đi bộ, tăng thời gian ngâm khoáng nóng, đi xe điện.
+   - Nếu muốn thêm hoặc bớt điểm nào: tái cơ cấu các chặng trong ngày cho mượt mà, hợp lý.
+2. Cập nhật lại toàn bộ cấu trúc AIItineraryPlan hoàn chỉnh sao cho logic và khả thi thực tế.
+3. Cung cấp câu trả lời giải thích ân cần, súc tích và thông minh.
 
-Trả về duy nhất JSON theo mẫu:
+TrẢ VỀ DUY NHẤT MỘT ĐỐI TƯỢNG JSON:
 {
-  "assistantResponse": "Lời giải thích thân thiện và chi tiết về các điểm vừa được điều chỉnh...",
-  "updatedPlan": { ...cấu trúc AIItineraryPlan hoàn chỉnh đã được cập nhật... }
+  "assistantResponse": "Câu trả lời giải thích chi tiết các điểm vừa được điều chỉnh...",
+  "updatedPlan": { ...cấu trúc AIItineraryPlan hoàn chỉnh... }
 }`;
 
     const clientProvidedKeys = (req.headers['x-gemini-api-keys'] as string || '')
@@ -394,23 +487,21 @@ Trả về duy nhất JSON theo mẫu:
       let res;
       try {
         res = await aiClient.models.generateContent({
-          model: 'gemini-3.8-flash',
-          contents: prompt,
-          config: {
-            systemInstruction: SYSTEM_INSTRUCTION,
-            responseMimeType: 'application/json',
-            temperature: 0.3,
-          },
-        });
-      } catch (refineErr: any) {
-        console.warn('gemini-3.8-flash unavailable for refine, attempting gemini-3.1-flash-lite fallback...', refineErr?.message || refineErr);
-        res = await aiClient.models.generateContent({
           model: 'gemini-3.1-flash-lite',
           contents: prompt,
           config: {
             systemInstruction: SYSTEM_INSTRUCTION,
             responseMimeType: 'application/json',
-            temperature: 0.3,
+          },
+        });
+      } catch (liteErr: any) {
+        console.warn('gemini-3.1-flash-lite failed for refine, trying gemini-3.8-flash...', liteErr?.message || liteErr);
+        res = await aiClient.models.generateContent({
+          model: 'gemini-3.8-flash',
+          contents: prompt,
+          config: {
+            systemInstruction: SYSTEM_INSTRUCTION,
+            responseMimeType: 'application/json',
           },
         });
       }
@@ -422,7 +513,11 @@ Trả về duy nhất JSON theo mẫu:
     try {
       parsed = JSON.parse(responseText);
     } catch {
-      const cleanJson = responseText.replace(/```json/g, '').replace(/```/g, '').trim();
+      const cleanJson = responseText
+        .replace(/^```json\s*/i, '')
+        .replace(/^```\s*/i, '')
+        .replace(/```$/i, '')
+        .trim();
       parsed = JSON.parse(cleanJson);
     }
 

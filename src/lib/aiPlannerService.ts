@@ -32,13 +32,26 @@ export async function generateAIPlan(request: TripRequestForm): Promise<AIItiner
         return data.plan;
       }
     }
-    console.warn('API planner response not ok, falling back to algorithmic planner engine.');
-  } catch (err) {
-    console.warn('Could not contact /api/planner/generate, falling back to algorithmic engine:', err);
-  }
 
-  // Algorithmic Fallback Engine (guaranteed 100% verified factual data)
-  return generateOfflineSmartPlan(request);
+    let errorDetail = 'Máy chủ AI trả về phản hồi không hợp lệ.';
+    try {
+      const errData = await res.json();
+      if (errData.error) errorDetail = errData.error;
+    } catch (e) {}
+
+    // Only fallback to offline generator if browser is truly disconnected from Internet
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      console.warn('Mất kết nối Internet, chuyển sang chế độ dự phòng ngoại tuyến.');
+      return generateOfflineSmartPlan(request);
+    }
+
+    throw new Error(errorDetail);
+  } catch (err: any) {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      return generateOfflineSmartPlan(request);
+    }
+    throw err;
+  }
 }
 
 /**
@@ -71,11 +84,24 @@ export async function refineAIPlan(
         };
       }
     }
-  } catch (err) {
-    console.warn('Could not contact /api/planner/refine:', err);
-  }
 
-  return refineOfflineSmartPlan(currentPlan, userMessage);
+    let errorDetail = 'Không thể điều chỉnh lịch trình lúc này.';
+    try {
+      const errData = await res.json();
+      if (errData.error) errorDetail = errData.error;
+    } catch (e) {}
+
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      return refineOfflineSmartPlan(currentPlan, userMessage);
+    }
+
+    throw new Error(errorDetail);
+  } catch (err: any) {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      return refineOfflineSmartPlan(currentPlan, userMessage);
+    }
+    throw err;
+  }
 }
 
 /**

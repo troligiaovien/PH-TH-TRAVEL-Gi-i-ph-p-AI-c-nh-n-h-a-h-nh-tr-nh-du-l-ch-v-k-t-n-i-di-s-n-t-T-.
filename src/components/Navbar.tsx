@@ -195,7 +195,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-lg border text-xs font-medium transition-all cursor-pointer ${
                 isAdmin
                   ? 'bg-amber-400/20 border-amber-400/60 text-amber-200 hover:bg-amber-400/30'
-                  : 'bg-emerald-950/70 border-emerald-700/60 text-emerald-200 hover:bg-emerald-900/60'
+                  : 'bg-emerald-950/70 border-emerald-700/60 text-white hover:bg-emerald-900/60'
               }`}
               title={`Đang đăng nhập: ${currentUser.email}${isAdmin ? ' (Quản trị viên)' : ' (Đồng bộ đám mây)'}`}
             >
@@ -349,7 +349,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   {currentUser ? `Tài khoản: ${currentUser.displayName || currentUser.email}` : 'Đăng nhập Google'}
                 </span>
                 {currentUser ? (
-                  <span className="text-[10px] bg-emerald-950 text-emerald-300 font-bold px-2 py-0.5 rounded-full border border-emerald-800">
+                  <span className="text-[10px] bg-emerald-950 text-white font-bold px-2 py-0.5 rounded-full border border-emerald-800">
                     Đã đồng bộ
                   </span>
                 ) : (
