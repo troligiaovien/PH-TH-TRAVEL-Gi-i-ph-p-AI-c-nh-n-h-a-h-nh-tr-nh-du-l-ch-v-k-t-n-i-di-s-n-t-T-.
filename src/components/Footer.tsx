@@ -118,6 +118,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigateSection, uiSettings })
               <ul className="text-stone-200 font-medium pl-2 space-y-0.5">
                 <li>• Trần Mạnh Phong</li>
                 <li>• Nguyễn Hải Đăng</li>
+                <li>• Trần Thế Việt</li>
               </ul>
               <div className="text-white font-medium pt-0.5">
                 Trường: THCS Đội Cấn
