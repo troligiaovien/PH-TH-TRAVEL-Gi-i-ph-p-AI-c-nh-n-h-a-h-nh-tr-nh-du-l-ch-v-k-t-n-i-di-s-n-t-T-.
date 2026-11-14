@@ -44,6 +44,19 @@ export const SwipeablePhotoShowcase: React.FC<SwipeablePhotoShowcaseProps> = ({
 
   const totalImages = images.length;
 
+  // Reset or clamp index when destination/gallery changes
+  useEffect(() => {
+    if (totalImages === 0) {
+      setCurrentIndex(0);
+    } else if (currentIndex >= totalImages) {
+      setCurrentIndex(0);
+    }
+  }, [totalImages, images]);
+
+  useEffect(() => {
+    setCurrentIndex(defaultIndex < totalImages ? defaultIndex : 0);
+  }, [title, defaultIndex, totalImages]);
+
   const goToNext = useCallback(() => {
     setCurrentIndex((prev) => (prev < totalImages - 1 ? prev + 1 : 0));
   }, [totalImages]);
@@ -215,7 +228,10 @@ export const SwipeablePhotoShowcase: React.FC<SwipeablePhotoShowcaseProps> = ({
               draggable={false}
               onError={(e) => {
                 e.currentTarget.onerror = null;
-                e.currentTarget.src = '/images/den-hung/1.jpg';
+                const fallbackUrl = images.find((img, i) => i !== currentIndex && img.url)?.url;
+                if (fallbackUrl) {
+                  e.currentTarget.src = fallbackUrl;
+                }
               }}
             />
           ) : (

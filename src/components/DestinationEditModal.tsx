@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   X,
   Save,
@@ -35,11 +35,11 @@ export const DestinationEditModal: React.FC<DestinationEditModalProps> = ({
 }) => {
   const isNew = !destination;
 
-  const [formData, setFormData] = useState<Destination>(() => {
-    if (destination) return JSON.parse(JSON.stringify(destination));
+  const createEmptyDestination = (): Destination => {
+    const slug = `di-tich-${Date.now().toString(36)}`;
     return {
-      id: `di-tich-${Date.now().toString(36)}`,
-      slug: `di-tich-${Date.now().toString(36)}`,
+      id: slug,
+      slug,
       name: '',
       kicker: '',
       category: 'history_culture',
@@ -68,7 +68,11 @@ export const DestinationEditModal: React.FC<DestinationEditModalProps> = ({
       lastVerified: new Date().toLocaleDateString('vi-VN'),
       distanceFromVietTriKm: 15
     };
-  });
+  };
+
+  const [formData, setFormData] = useState<Destination>(() =>
+    destination ? JSON.parse(JSON.stringify(destination)) : createEmptyDestination()
+  );
 
   const [saving, setSaving] = useState(false);
   const [activeTab, setActiveTab] = useState<'general' | 'descriptions' | 'gallery' | 'location'>('general');
@@ -88,6 +92,20 @@ export const DestinationEditModal: React.FC<DestinationEditModalProps> = ({
 
   const galleryFileInputRef = useRef<HTMLInputElement>(null);
   const coverFileInputRef = useRef<HTMLInputElement>(null);
+
+  // Sync formData cleanly whenever modal opens or selected destination changes
+  useEffect(() => {
+    if (!isOpen) return;
+    setFormData(destination ? JSON.parse(JSON.stringify(destination)) : createEmptyDestination());
+    setActiveTab('general');
+    setPreviewGalleryImage(null);
+    setNewActivity('');
+    setNewTip('');
+    setGalleryTitle('');
+    setGalleryDesc('');
+    setGalleryTag('');
+    setGalleryUrl('');
+  }, [isOpen, destination]);
 
   if (!isOpen) return null;
 
@@ -251,11 +269,6 @@ export const DestinationEditModal: React.FC<DestinationEditModalProps> = ({
     }
     setSaving(true);
     try {
-      try {
-        const customKey = `custom_photos_${formData.id}`;
-        localStorage.setItem(customKey, JSON.stringify(formData.gallery || []));
-      } catch (e) {}
-
       await onSave(formData);
       onClose();
     } catch (err: any) {

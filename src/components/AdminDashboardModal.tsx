@@ -226,6 +226,7 @@ interface AdminDashboardModalProps {
   onShowToast: (message: string, type?: 'success' | 'info' | 'error') => void;
   announcement: AppAnnouncement | null;
   onRefreshData: () => void;
+  onUpdateDestination?: (dest: Destination) => void;
   uiSettings?: AppUISettings;
   onUpdateUISettings?: (settings: AppUISettings) => void;
 }
@@ -257,6 +258,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
   onShowToast,
   announcement,
   onRefreshData,
+  onUpdateDestination,
   uiSettings,
   onUpdateUISettings,
 }) => {
@@ -2377,7 +2379,10 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
         onClose={() => setIsBatchModalOpen(false)}
         destinations={destinations}
         initialDestinationId={batchUploadDestId || destinations[0]?.id}
-        onSuccess={(_updatedDest, _count) => {
+        onSuccess={(updatedDest, _count) => {
+          if (onUpdateDestination) {
+            onUpdateDestination(updatedDest);
+          }
           onRefreshData();
         }}
         onShowToast={onShowToast}

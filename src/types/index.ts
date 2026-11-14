@@ -27,6 +27,7 @@ export interface GalleryImage {
   architecturalStyle?: string;
   bestViewTime?: string;
   isUserUploaded?: boolean;
+  orderIndex?: number;
 }
 
 export interface Destination {
@@ -71,6 +72,7 @@ export interface Destination {
   };
   coverImage?: string;
   gallery?: GalleryImage[];
+  hasSubcollectionGallery?: boolean;
   source: string;
   lastVerified: string;
   distanceFromVietTriKm: number;

@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { Destination, GalleryImage } from '../types';
 import { DestinationMiniMap } from './DestinationMiniMap';
+import { optimizeImageFile } from '../lib/imageUtils';
 
 interface DestinationDetailModalProps {
   destination: Destination | null;
@@ -71,15 +72,23 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
   const [newPhotoPreview, setNewPhotoPreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Sync tab with initialTab when destination changes
+  // Sync tab & reset filters/lightbox when destination changes
   useEffect(() => {
     if (destination) {
       setActiveTab(initialTab);
-      // Load user photos from localStorage
+      setActiveGalleryTag('all');
+      setLightboxImageIndex(null);
+      setIsAddPhotoOpen(false);
+      // Load user-contributed photos from localStorage (excluding duplicates already in destination.gallery)
       try {
         const stored = localStorage.getItem(`custom_photos_${destination.id}`);
         if (stored) {
-          setUserPhotos(JSON.parse(stored));
+          const parsed = JSON.parse(stored);
+          if (Array.isArray(parsed)) {
+            setUserPhotos(parsed.filter((p: GalleryImage) => p && p.url && p.url.trim() !== ''));
+          } else {
+            setUserPhotos([]);
+          }
         } else {
           setUserPhotos([]);
         }
@@ -87,18 +96,20 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
         setUserPhotos([]);
       }
     }
-  }, [destination, initialTab]);
+  }, [destination?.id, initialTab]);
 
   if (!destination) return null;
 
-  // Combine default gallery with user-added photos
+  // Combine destination cloud gallery with unique user-contributed photos
+  const cloudGalleryIds = new Set((destination.gallery || []).map((g) => g.id));
+  const uniqueUserPhotos = userPhotos.filter((p) => !cloudGalleryIds.has(p.id));
   const combinedGallery: GalleryImage[] = [
-    ...userPhotos,
+    ...uniqueUserPhotos,
     ...(destination.gallery || [])
   ];
 
   // Extract distinct tags for filtering
-  const galleryTags = ['all', ...Array.from(new Set(combinedGallery.map((img) => img.tag)))];
+  const galleryTags = ['all', ...Array.from(new Set(combinedGallery.map((img) => img.tag).filter(Boolean)))];
 
   const filteredGallery = combinedGallery.filter((img) => {
     if (activeGalleryTag === 'all') return true;
@@ -137,22 +148,17 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
     }
   };
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (file.size > 5 * 1024 * 1024) {
-      onShowToast('Kích thước ảnh tối đa là 5MB', 'error');
-      return;
+    try {
+      const { dataUrl } = await optimizeImageFile(file, 1400, 0.84);
+      setNewPhotoPreview(dataUrl);
+      setNewPhotoUrl(dataUrl);
+    } catch (err: any) {
+      onShowToast(`Không thể đọc ảnh: ${err?.message || err}`, 'error');
     }
-
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      const result = reader.result as string;
-      setNewPhotoPreview(result);
-      setNewPhotoUrl(result);
-    };
-    reader.readAsDataURL(file);
   };
 
   const handleSavePhoto = (e: React.FormEvent) => {
@@ -432,7 +438,7 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
                               className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                               onError={(e) => {
                                 e.currentTarget.onerror = null;
-                                e.currentTarget.src = '/images/den-hung/cover.jpg';
+                                e.currentTarget.src = destination.coverImage || '/images/den-hung/cover.jpg';
                               }}
                             />
                           ) : (
@@ -812,7 +818,7 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
                               className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                               onError={(e) => {
                                 e.currentTarget.onerror = null;
-                                e.currentTarget.src = '/images/den-hung/cover.jpg';
+                                e.currentTarget.src = destination.coverImage || '/images/den-hung/cover.jpg';
                               }}
                             />
                           ) : (
@@ -1106,7 +1112,7 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
                   className="w-full h-full object-contain"
                   onError={(e) => {
                     e.currentTarget.onerror = null;
-                    e.currentTarget.src = '/images/den-hung/cover.jpg';
+                    e.currentTarget.src = destination.coverImage || '/images/den-hung/cover.jpg';
                   }}
                 />
               ) : (

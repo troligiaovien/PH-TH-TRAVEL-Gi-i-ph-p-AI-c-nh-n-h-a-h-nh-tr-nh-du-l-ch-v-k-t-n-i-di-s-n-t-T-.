@@ -288,23 +288,23 @@ export default function App() {
   // Admin Destination Operations
   const handleSaveDestination = async (destData: Destination) => {
     try {
-      await saveDestinationToCloud(destData, currentUser?.email || 'admin');
+      const savedDest = await saveDestinationToCloud(destData, currentUser?.email || 'admin', true);
       setDestinations((prev) => {
-        const idx = prev.findIndex((d) => d.id === destData.id);
+        const idx = prev.findIndex((d) => d.id === savedDest.id);
         if (idx >= 0) {
           const updated = [...prev];
-          updated[idx] = destData;
+          updated[idx] = savedDest;
           return updated;
         }
-        return [...prev, destData];
+        return [...prev, savedDest];
       });
 
       // Update selectedDestination if currently viewing it
-      if (selectedDestination?.id === destData.id) {
-        setSelectedDestination(destData);
+      if (selectedDestination?.id === savedDest.id) {
+        setSelectedDestination(savedDest);
       }
 
-      addToast(`Đã lưu "${destData.name}" thành công!`, 'success');
+      addToast(`Đã lưu "${savedDest.name}" thành công!`, 'success');
     } catch (err: any) {
       console.error(err);
       addToast(`Lỗi lưu điểm đến: ${err.message || err}`, 'error');
@@ -326,6 +326,10 @@ export default function App() {
       throw err;
     }
   };
+
+  const activeSelectedDestination = selectedDestination
+    ? destinations.find((d) => d.id === selectedDestination.id) || selectedDestination
+    : null;
 
   return (
     <div className="min-h-screen flex flex-col bg-[#070d0b] text-stone-100 selection:bg-amber-400 selection:text-stone-950 relative overflow-x-hidden">
@@ -540,10 +544,10 @@ export default function App() {
       {/* Destination Detail Modal - Only visible when logged in */}
       {currentUser && (
         <DestinationDetailModal
-          destination={selectedDestination}
+          destination={activeSelectedDestination}
           allDestinations={destinations}
           initialTab={modalInitialTab}
-          isFavorite={selectedDestination ? favorites.includes(selectedDestination.id) : false}
+          isFavorite={activeSelectedDestination ? favorites.includes(activeSelectedDestination.id) : false}
           onToggleFavorite={handleToggleFavorite}
           onClose={() => setSelectedDestination(null)}
           onSelectRelated={(dest) => handleOpenDestination(dest, 'overview')}
@@ -598,7 +602,20 @@ export default function App() {
         onOpenEditDestination={(dest) => setEditingDestination(dest || 'new')}
         onShowToast={addToast}
         announcement={announcement}
-        onRefreshData={() => {}}
+        onRefreshData={() => {
+          setDestinations((prev) => healAndMergeDestinations([...prev]));
+        }}
+        onUpdateDestination={(updatedDest) => {
+          setDestinations((prev) => {
+            const idx = prev.findIndex((d) => d.id === updatedDest.id);
+            if (idx >= 0) {
+              const next = [...prev];
+              next[idx] = updatedDest;
+              return healAndMergeDestinations(next);
+            }
+            return healAndMergeDestinations([...prev, updatedDest]);
+          });
+        }}
         uiSettings={uiSettings}
         onUpdateUISettings={(updated) => setUiSettings(updated)}
       />

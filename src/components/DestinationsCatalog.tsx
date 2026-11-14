@@ -39,6 +39,7 @@ export const DestinationsCatalog: React.FC<DestinationsCatalogProps> = ({
   currentUser,
 }) => {
   const [activeCategory, setActiveCategory] = useState<string>('all');
+  const [showcaseDestId, setShowcaseDestId] = useState<string>('den-hung');
 
   const filtered = destinations.filter((dest) => {
     if (activeCategory !== 'all' && dest.category !== activeCategory) {
@@ -47,7 +48,11 @@ export const DestinationsCatalog: React.FC<DestinationsCatalogProps> = ({
     return true;
   });
 
-  const denHungDest = destinations.find((d) => d.id === 'den-hung');
+  const destinationsWithGallery = destinations.filter((d) => d.gallery && d.gallery.length > 0);
+  const showcaseDest =
+    destinationsWithGallery.find((d) => d.id === showcaseDestId) ||
+    destinationsWithGallery.find((d) => d.id === 'den-hung') ||
+    destinationsWithGallery[0];
 
   return (
     <div className="py-10 bg-gradient-to-b from-[#08100d] via-[#0b1612] to-[#060b09] text-stone-100 relative overflow-hidden">
@@ -207,7 +212,7 @@ export const DestinationsCatalog: React.FC<DestinationsCatalogProps> = ({
                       {dest.shortDescription}
                     </p>
 
-                    {/* Mini photo highlight row for destinations with gallery */}
+                    {/* Mini photo highlight strip showing actual uploaded images on every card */}
                     {hasGallery && (
                       <div className="mt-3.5 pt-3 border-t border-emerald-950/80">
                         <div className="flex items-center justify-between text-[11px] text-stone-400 mb-2">
@@ -220,14 +225,35 @@ export const DestinationsCatalog: React.FC<DestinationsCatalogProps> = ({
                             <ArrowRight className="w-3 h-3" />
                           </button>
                         </div>
-                        <div className="flex flex-wrap gap-1.5">
-                          {dest.gallery?.slice(0, 4).map((g) => (
+                        <div className="grid grid-cols-4 gap-1.5">
+                          {dest.gallery?.slice(0, 4).map((g, gIdx) => (
                             <button
                               key={g.id}
                               onClick={() => onSelectDestination(dest, 'gallery')}
-                              className="text-[10px] font-semibold px-2.5 py-1 rounded-lg bg-[#060a08] hover:bg-emerald-950 text-stone-300 hover:text-amber-300 transition-all cursor-pointer border border-emerald-900/80 hover:border-amber-400/50"
+                              className="group/thumb relative aspect-4/3 rounded-lg overflow-hidden bg-[#060a08] border border-emerald-900/80 hover:border-amber-400/80 transition-all cursor-pointer"
+                              title={g.title || g.tag}
                             >
-                              {g.tag}
+                              {g.url ? (
+                                <img
+                                  src={g.url}
+                                  alt={g.title || dest.name}
+                                  referrerPolicy="no-referrer"
+                                  className="w-full h-full object-cover group-hover/thumb:scale-110 transition-transform duration-300"
+                                  onError={(e) => {
+                                    e.currentTarget.onerror = null;
+                                    e.currentTarget.src = dest.coverImage || '/images/den-hung/cover.jpg';
+                                  }}
+                                />
+                              ) : (
+                                <div className="w-full h-full flex items-center justify-center text-xs text-stone-300">
+                                  {g.symbol || '📸'}
+                                </div>
+                              )}
+                              {gIdx === 3 && (dest.gallery?.length || 0) > 4 && (
+                                <div className="absolute inset-0 bg-stone-950/65 flex items-center justify-center text-[10px] font-bold text-amber-300">
+                                  +{(dest.gallery?.length || 0) - 4}
+                                </div>
+                              )}
                             </button>
                           ))}
                         </div>
@@ -313,43 +339,63 @@ export const DestinationsCatalog: React.FC<DestinationsCatalogProps> = ({
           })}
         </div>
 
-        {/* 1-SCREEN SWIPEABLE PHOTO SHOWCASE SECTION FOR ĐỀN HÙNG WITH MUSEUM EXHIBITION DEPTH */}
-        {denHungDest && denHungDest.gallery && denHungDest.gallery.length > 0 && (
+        {/* 1-SCREEN SWIPEABLE PHOTO SHOWCASE SECTION FOR ALL DESTINATIONS */}
+        {showcaseDest && showcaseDest.gallery && showcaseDest.gallery.length > 0 && (
           <div className="mt-16 bg-gradient-to-br from-stone-900 via-stone-950 to-emerald-950 text-white border border-amber-400/35 rounded-3xl p-6 sm:p-9 shadow-2xl relative overflow-hidden" id="den-hung-photo-showcase">
             {/* Ambient decorative lighting */}
             <div className="absolute top-0 right-0 w-96 h-96 bg-amber-400/10 blur-[100px] pointer-events-none rounded-full" />
             <div className="absolute bottom-0 left-0 w-80 h-80 bg-emerald-500/10 blur-[120px] pointer-events-none rounded-full" />
 
-            <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-4">
+            <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between mb-5 gap-4">
               <div>
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/15 text-amber-300 text-xs font-bold mb-2.5 border border-amber-400/30 backdrop-blur-md">
                   <Camera className="w-3.5 h-3.5 text-amber-400" />
                   <span>Trải nghiệm ảnh 1 màn hình</span>
                 </div>
-                <h3 className="text-xl sm:text-2xl lg:text-3xl font-serif font-black text-white tracking-tight">
-                  LƯỚT NGẮM CẢNH SẮC KHU DI TÍCH LỊCH SỬ ĐỀN HÙNG
+                <h3 className="text-xl sm:text-2xl lg:text-3xl font-serif font-black text-white tracking-tight uppercase">
+                  LƯỚT NGẮM CẢNH SẮC: {showcaseDest.name}
                 </h3>
                 <p className="text-xs sm:text-sm text-stone-300 mt-1.5 leading-relaxed max-w-2xl font-light">
-                  Chạm vuốt lướt ngón tay trên màn hình điện thoại hoặc dùng chuột kéo/bấm phím mũi tên để chuyển qua từng góc ảnh linh thiêng.
+                  Chạm vuốt lướt ngón tay trên màn hình điện thoại hoặc dùng chuột kéo/bấm phím mũi tên để xem trọn bộ ảnh của từng địa điểm.
                 </p>
               </div>
 
               <button
-                onClick={() => onSelectDestination(denHungDest, 'gallery')}
+                onClick={() => onSelectDestination(showcaseDest, 'gallery')}
                 className="interactive-btn px-4 py-2.5 bg-gradient-to-r from-amber-400 via-amber-300 to-amber-400 hover:from-amber-300 hover:to-amber-200 text-stone-950 rounded-xl text-xs font-black self-start sm:self-auto cursor-pointer shadow-lg inline-flex items-center gap-2 transition-all border border-amber-300 shrink-0"
               >
-                <span>Mở thư viện ảnh đầy đủ ({denHungDest.gallery.length} ảnh)</span>
+                <span>Mở thư viện ảnh đầy đủ ({showcaseDest.gallery.length} ảnh)</span>
                 <ArrowRight className="w-4 h-4 text-stone-950" />
               </button>
             </div>
 
+            {/* Destination switcher for the 1-screen showcase */}
+            {destinationsWithGallery.length > 1 && (
+              <div className="relative z-10 flex items-center gap-2 overflow-x-auto pb-4 mb-2">
+                {destinationsWithGallery.map((d) => (
+                  <button
+                    key={d.id}
+                    type="button"
+                    onClick={() => setShowcaseDestId(d.id)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer border ${
+                      showcaseDest.id === d.id
+                        ? 'bg-amber-400 text-stone-950 border-amber-300 shadow-md'
+                        : 'bg-stone-900/80 text-stone-300 border-stone-700/80 hover:text-white hover:border-amber-400/50'
+                    }`}
+                  >
+                    {d.name} ({d.gallery?.length || 0})
+                  </button>
+                ))}
+              </div>
+            )}
+
             {/* The 1-Screen Swipeable Slider */}
             <div className="relative z-10">
               <SwipeablePhotoShowcase
-                images={denHungDest.gallery}
-                title="Quần thể Di tích Lịch sử Đền Hùng"
-                subtitle="Lướt tay để di chuyển qua từng đền thờ, lăng tẩm và non nước hữu tình"
-                onSelectImage={(img) => onSelectDestination(denHungDest, 'gallery')}
+                images={showcaseDest.gallery}
+                title={showcaseDest.name}
+                subtitle="Lướt tay để di chuyển qua từng góc ảnh thực tế"
+                onSelectImage={() => onSelectDestination(showcaseDest, 'gallery')}
               />
             </div>
           </div>

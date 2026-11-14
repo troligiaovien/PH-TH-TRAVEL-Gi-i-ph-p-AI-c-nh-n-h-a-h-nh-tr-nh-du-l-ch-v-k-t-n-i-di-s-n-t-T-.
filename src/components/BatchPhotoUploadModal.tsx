@@ -51,12 +51,19 @@ export const BatchPhotoUploadModal: React.FC<BatchPhotoUploadModalProps> = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (initialDestinationId) {
-      setSelectedDestId(initialDestinationId);
-    } else if (destinations.length > 0 && !selectedDestId) {
-      setSelectedDestId(destinations[0].id);
+    if (isOpen) {
+      setImages([]);
+      setPreviewImage(null);
+      setCoverIndex(0);
+      setReplaceExisting(false);
+      setSetAsCover(true);
+      if (initialDestinationId) {
+        setSelectedDestId(initialDestinationId);
+      } else if (destinations.length > 0 && !selectedDestId) {
+        setSelectedDestId(destinations[0].id);
+      }
     }
-  }, [initialDestinationId, destinations]);
+  }, [isOpen, initialDestinationId, destinations]);
 
   if (!isOpen) return null;
 
@@ -183,27 +190,16 @@ export const BatchPhotoUploadModal: React.FC<BatchPhotoUploadModalProps> = ({
         lastVerified: new Date().toLocaleDateString('vi-VN')
       };
 
-      // Save to Firebase Firestore Cloud
-      await saveDestinationToCloud(updatedDestination, adminEmail, replaceExisting);
+      // Save to Firebase Firestore Cloud (automatically uses subcollection for heavy base64 galleries)
+      const savedDest = await saveDestinationToCloud(updatedDestination, adminEmail, replaceExisting);
 
-      // Also persist to custom_photos in localStorage so they never get lost even if Cloud quota resets
-      try {
-        const customKey = `custom_photos_${currentDestination.id}`;
-        const existingCustomStr = localStorage.getItem(customKey);
-        const existingCustom = existingCustomStr ? JSON.parse(existingCustomStr) : [];
-        const combinedCustom = replaceExisting
-          ? newGalleryItems
-          : [...newGalleryItems, ...existingCustom];
-        localStorage.setItem(customKey, JSON.stringify(combinedCustom));
-      } catch (e) {
-        console.warn('Could not cache custom photos to local storage:', e);
-      }
-
-      onSuccess(updatedDestination, images.length);
+      onSuccess(savedDest, images.length);
       onShowToast(
         `Đã tải lên và lưu ${images.length} ảnh hàng loạt cho "${currentDestination.name}" thành công!`,
         'success'
       );
+      setImages([]);
+      setPreviewImage(null);
       onClose();
     } catch (err: any) {
       console.error(err);

@@ -1119,8 +1119,123 @@ export function subscribeToNotes(
 // -------------------------------------------------------------
 import type { Destination, AppAnnouncement, GalleryImage, AppUISettings } from '../types';
 
+// In-memory subcollection cache to avoid redundant Firestore subcollection reads
+const subcollectionGalleryCache = new Map<string, { version: string; items: GalleryImage[] }>();
+
+function stripUndefined<T>(obj: T): T {
+  if (Array.isArray(obj)) {
+    return obj.map((item) => stripUndefined(item)) as unknown as T;
+  }
+  if (obj !== null && typeof obj === 'object') {
+    const cleaned: Record<string, any> = {};
+    for (const [key, val] of Object.entries(obj)) {
+      if (val !== undefined) {
+        cleaned[key] = stripUndefined(val);
+      }
+    }
+    return cleaned as T;
+  }
+  return obj;
+}
+
+function estimateJsonBytes(data: unknown): number {
+  try {
+    const str = JSON.stringify(data);
+    return new Blob([str]).size;
+  } catch {
+    return 0;
+  }
+}
+
+function safeCacheDestinationsToLocalStorage(list: Destination[]) {
+  try {
+    localStorage.setItem(DESTINATIONS_CACHE_KEY, JSON.stringify(list));
+  } catch {
+    // Fallback: if base64 images exceed 5MB localStorage limit, store lightweight version
+    // while Firestore persistentLocalCache (IndexedDB) retains the full images offline.
+    try {
+      const compact = list.map((d) => ({
+        ...d,
+        gallery: (d.gallery || []).map((g) => ({
+          ...g,
+          url: g.url && g.url.startsWith('data:') && g.url.length > 80000 ? '' : g.url
+        }))
+      }));
+      localStorage.setItem(DESTINATIONS_CACHE_KEY, JSON.stringify(compact));
+    } catch {
+      // Ignore storage full
+    }
+  }
+}
+
 /**
- * Save or update destination in Firestore (Admin only)
+ * Fetch gallery photos from destinations/{destinationId}/gallery subcollection
+ */
+export async function fetchDestinationSubcollectionGallery(
+  destinationId: string,
+  versionKey = ''
+): Promise<GalleryImage[]> {
+  const cached = subcollectionGalleryCache.get(destinationId);
+  if (cached && cached.version === versionKey && cached.items.length > 0) {
+    return cached.items;
+  }
+
+  try {
+    const subCol = collection(db, 'destinations', destinationId, 'gallery');
+    const snap = await getDocs(subCol);
+    if (!snap.empty) {
+      const items = snap.docs.map((d) => ({
+        ...(d.data() as GalleryImage),
+        id: (d.data() as GalleryImage).id || d.id
+      }));
+      items.sort((a, b) => (a.orderIndex ?? 9999) - (b.orderIndex ?? 9999));
+      subcollectionGalleryCache.set(destinationId, { version: versionKey, items });
+      return items;
+    }
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, `destinations/${destinationId}/gallery`);
+  }
+  return cached?.items || [];
+}
+
+/**
+ * Merge subcollection photos into a destination object by matching IDs and preserving order
+ */
+function mergeSubcollectionGallery(dest: Destination, subItems: GalleryImage[]): Destination {
+  if (!subItems || subItems.length === 0) return dest;
+
+  const subById = new Map<string, GalleryImage>();
+  subItems.forEach((item) => {
+    if (item && item.id) subById.set(item.id, item);
+  });
+
+  const existingGallery = dest.gallery || [];
+  const mergedList: GalleryImage[] = existingGallery.map((item) => {
+    const subMatch = subById.get(item.id);
+    if (subMatch && subMatch.url && subMatch.url.trim() !== '') {
+      return { ...item, ...subMatch, url: subMatch.url };
+    }
+    return item;
+  });
+
+  // Append any subcollection photos not referenced in parent gallery array
+  const existingIds = new Set(mergedList.map((g) => g.id));
+  subItems.forEach((subItem) => {
+    if (subItem.url && subItem.url.trim() !== '' && !existingIds.has(subItem.id)) {
+      mergedList.push(subItem);
+    }
+  });
+
+  return {
+    ...dest,
+    gallery: mergedList
+  };
+}
+
+/**
+ * Save or update destination in Firestore (Admin only).
+ * Automatically stores large base64 galleries in `destinations/{id}/gallery` subcollection
+ * so uploads of 10–50+ high-res photos never exceed Firestore's 1MB single-document limit.
  */
 export async function saveDestinationToCloud(
   destination: Destination,
@@ -1128,56 +1243,125 @@ export async function saveDestinationToCloud(
   replaceGallery = false
 ) {
   const path = `destinations/${destination.id}`;
-  try {
-    const destRef = doc(db, 'destinations', destination.id);
-    const galleryItems = destination.gallery || [];
+  const now = new Date().toISOString();
+  const destRef = doc(db, 'destinations', destination.id);
+  const rawGallery = destination.gallery || [];
 
-    // If replaceGallery is requested, clear existing subcollection photos first
-    if (replaceGallery) {
-      try {
-        const existingSnap = await getDocs(collection(db, 'destinations', destination.id, 'gallery'));
-        if (!existingSnap.empty) {
+  const galleryItems: GalleryImage[] = rawGallery.map((img, idx) =>
+    stripUndefined({
+      ...img,
+      orderIndex: idx
+    })
+  );
+
+  // Build full candidate payload to inspect byte size
+  const fullCandidate: Destination = stripUndefined({
+    ...destination,
+    gallery: galleryItems,
+    hasSubcollectionGallery: false,
+    updatedAt: now,
+    updatedBy: adminEmail || auth.currentUser?.email || 'admin'
+  });
+
+  const needsSubcollection =
+    estimateJsonBytes(fullCandidate) > 650_000 ||
+    galleryItems.some((g) => (g.url?.length || 0) > 250_000);
+
+  // Sync subcollection photos when large (or clean up subcollection when small/replaced)
+  try {
+    const subColRef = collection(db, 'destinations', destination.id, 'gallery');
+    const existingSnap = await getDocs(subColRef);
+    const keepIds = new Set(galleryItems.map((g) => g.id));
+
+    if (needsSubcollection) {
+      // Delete stale/removed subcollection docs
+      if (!existingSnap.empty) {
+        const docsToDelete = existingSnap.docs.filter((d) => replaceGallery || !keepIds.has(d.id));
+        for (let i = 0; i < docsToDelete.length; i += 20) {
           const delBatch = writeBatch(db);
-          existingSnap.docs.forEach((d) => delBatch.delete(d.ref));
+          docsToDelete.slice(i, i + 20).forEach((d) => delBatch.delete(d.ref));
           await delBatch.commit();
         }
-      } catch (delErr) {
-        console.warn('Could not clear previous subcollection photos:', delErr);
+      }
+
+      // Write each gallery item into destinations/{id}/gallery/{photoId} in safe batch sizes (< 1MB per batch)
+      for (let i = 0; i < galleryItems.length; i += 4) {
+        const batch = writeBatch(db);
+        const chunk = galleryItems.slice(i, i + 4);
+        chunk.forEach((item) => {
+          const itemRef = doc(db, 'destinations', destination.id, 'gallery', item.id);
+          batch.set(itemRef, stripUndefined({ ...item, updatedAt: now }));
+        });
+        await batch.commit();
+      }
+    } else if (!existingSnap.empty) {
+      // Gallery fits cleanly inline; clear old subcollection docs to avoid stale overrides
+      for (let i = 0; i < existingSnap.docs.length; i += 20) {
+        const delBatch = writeBatch(db);
+        existingSnap.docs.slice(i, i + 20).forEach((d) => delBatch.delete(d.ref));
+        await delBatch.commit();
       }
     }
-
-    // Keep the complete gallery items with their actual URLs intact so the web can render every photo
-    const payload: Destination = {
-      ...destination,
-      gallery: galleryItems,
-      updatedAt: new Date().toISOString(),
-      updatedBy: adminEmail || auth.currentUser?.email || 'admin'
-    };
-
-    // Update local cache immediately so the web always displays changes without waiting
-    try {
-      const cached = getCachedDestinations();
-      const idx = cached.findIndex((d) => d.id === destination.id);
-      if (idx >= 0) {
-        cached[idx] = { ...cached[idx], ...payload };
-      } else {
-        cached.push(payload);
+  } catch (subErr: any) {
+    if (!isQuotaExceededError(subErr)) {
+      handleFirestoreError(subErr, OperationType.WRITE, `${path}/gallery`);
+      if (subErr?.code === 'permission-denied') {
+        throw new Error('Không có quyền ghi lên Cloud Firestore. Vui lòng đăng nhập lại bằng tài khoản Google Admin.');
       }
-      localStorage.setItem(DESTINATIONS_CACHE_KEY, JSON.stringify(cached));
-    } catch (e) {}
-
-    // Persist to Cloud Firestore
-    try {
-      await setDoc(destRef, payload, { merge: true });
-    } catch (fsErr) {
-      handleFirestoreError(fsErr, OperationType.WRITE, path);
     }
-
-    return payload;
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, path);
-    return destination;
   }
+
+  // Construct parent document safely under 1MB limit
+  const parentPayload: Destination = needsSubcollection
+    ? stripUndefined({
+        ...destination,
+        gallery: galleryItems.map((g) => ({
+          ...g,
+          // Strip heavy base64 data URLs from parent doc; subcollection holds full data
+          url: g.url && g.url.startsWith('data:') ? '' : (g.url || '')
+        })),
+        hasSubcollectionGallery: true,
+        updatedAt: now,
+        updatedBy: adminEmail || auth.currentUser?.email || 'admin'
+      })
+    : fullCandidate;
+
+  // Update in-memory subcollection cache immediately so listeners have instant crisp images
+  subcollectionGalleryCache.set(destination.id, {
+    version: now,
+    items: galleryItems
+  });
+
+  // Update local cache safely
+  const currentList = getCachedDestinations();
+  const idx = currentList.findIndex((d) => d.id === destination.id);
+  if (idx >= 0) {
+    currentList[idx] = { ...currentList[idx], ...fullCandidate };
+  } else {
+    currentList.push(fullCandidate);
+  }
+  safeCacheDestinationsToLocalStorage(currentList);
+
+  // Clear legacy custom_photos cache for this destination so it never duplicates or resurrects old photos
+  try {
+    localStorage.removeItem(`custom_photos_${destination.id}`);
+  } catch {}
+
+  // Persist parent doc to Cloud Firestore
+  try {
+    await setDoc(destRef, parentPayload, { merge: true });
+  } catch (fsErr: any) {
+    handleFirestoreError(fsErr, OperationType.WRITE, path);
+    if (!isQuotaExceededError(fsErr)) {
+      throw new Error(
+        fsErr?.code === 'permission-denied'
+          ? 'Tài khoản hiện tại chưa được cấp quyền Admin trên Google Auth. Vui lòng đăng nhập bằng nút Google Admin.'
+          : `Không thể lưu lên Cloud Firestore: ${fsErr?.message || fsErr}`
+      );
+    }
+  }
+
+  return fullCandidate;
 }
 
 /**
@@ -1186,6 +1370,10 @@ export async function saveDestinationToCloud(
 export async function deleteGalleryPhotoFromCloud(destinationId: string, photoId: string) {
   const path = `destinations/${destinationId}/gallery/${photoId}`;
   try {
+    const cached = subcollectionGalleryCache.get(destinationId);
+    if (cached) {
+      cached.items = cached.items.filter((i) => i.id !== photoId);
+    }
     await deleteDoc(doc(db, 'destinations', destinationId, 'gallery', photoId));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
@@ -1208,6 +1396,7 @@ export function getDeletedDestinationIds(): Set<string> {
 export async function deleteDestinationFromCloud(destinationId: string) {
   const path = `destinations/${destinationId}`;
   try {
+    subcollectionGalleryCache.delete(destinationId);
     try {
       const deleted = getDeletedDestinationIds();
       deleted.add(destinationId);
@@ -1226,11 +1415,8 @@ export async function deleteDestinationFromCloud(destinationId: string) {
       console.warn('Could not delete gallery subcollection:', e);
     }
 
-    try {
-      const cached = getCachedDestinations();
-      const updated = cached.filter((d) => d.id !== destinationId);
-      localStorage.setItem(DESTINATIONS_CACHE_KEY, JSON.stringify(updated));
-    } catch (e) {}
+    const updated = getCachedDestinations().filter((d) => d.id !== destinationId);
+    safeCacheDestinationsToLocalStorage(updated);
 
     await deleteDoc(doc(db, 'destinations', destinationId));
   } catch (error) {
@@ -1241,8 +1427,8 @@ export async function deleteDestinationFromCloud(destinationId: string) {
 export const DESTINATIONS_CACHE_KEY = 'phutho_destinations_cache';
 
 /**
- * Ensures destinations faithfully preserve custom user edits and photos,
- * without force-reverting to default placeholders.
+ * Ensures destinations faithfully preserve custom user edits and uploaded photos,
+ * without overwriting them with static defaults or resurrecting stale localStorage caches.
  */
 export function healAndMergeDestinations(incoming: Destination[]): Destination[] {
   const map = new Map<string, Destination>();
@@ -1260,53 +1446,48 @@ export function healAndMergeDestinations(incoming: Destination[]): Destination[]
     if (deletedIds.has(inDest.id)) return;
 
     const defaultDest = map.get(inDest.id);
-    if (!defaultDest) {
-      map.set(inDest.id, inDest);
-      return;
-    }
+    const merged: Destination = defaultDest
+      ? { ...defaultDest, ...inDest }
+      : { ...inDest };
 
-    const merged: Destination = { ...defaultDest, ...inDest };
+    // Apply any cached subcollection photos already loaded in memory
+    const cachedSub = subcollectionGalleryCache.get(inDest.id);
+    if (cachedSub && cachedSub.items.length > 0) {
+      const withSub = mergeSubcollectionGallery(merged, cachedSub.items);
+      merged.gallery = withSub.gallery;
+    }
 
     // Validate coverImage
     if (!merged.coverImage || merged.coverImage.trim() === '') {
-      merged.coverImage = defaultDest.coverImage || merged.gallery?.[0]?.url || '/images/den-hung/cover.jpg';
+      merged.coverImage =
+        merged.gallery?.find((g) => g.url && g.url.trim() !== '')?.url ||
+        defaultDest?.coverImage ||
+        '/images/den-hung/cover.jpg';
     }
 
-    const inGallery = inDest.gallery;
-    const defaultGallery = defaultDest.gallery || [];
+    const currentGallery = merged.gallery || [];
+    const defaultGallery = defaultDest?.gallery || [];
 
-    if (inGallery && inGallery.length > 0) {
-      // Heal any empty urls
-      const healedGallery = inGallery.map((img, idx) => {
-        if (!img.url || img.url.trim() === '') {
-          const match = defaultGallery.find((dg) => dg.id === img.id) || defaultGallery[idx];
-          return {
-            ...img,
-            url: match?.url || defaultDest.coverImage || '/images/den-hung/cover.jpg'
-          };
-        }
-        return img;
-      });
+    if (currentGallery.length > 0) {
+      // Keep only items that have an actual URL (inline or resolved from subcollection)
+      // or match a static default gallery item by ID
+      const validOrMatched = currentGallery
+        .map((img) => {
+          if (img.url && img.url.trim() !== '') {
+            return img;
+          }
+          const matchById = defaultGallery.find((dg) => dg.id === img.id);
+          if (matchById?.url) {
+            return { ...img, url: matchById.url };
+          }
+          return null;
+        })
+        .filter((item): item is GalleryImage => item !== null);
 
-      // Faithfully keep saved gallery
-      merged.gallery = healedGallery;
+      merged.gallery = validOrMatched.length > 0 ? validOrMatched : [...defaultGallery];
     } else {
       merged.gallery = [...defaultGallery];
     }
-
-    // Incorporate any custom_photos stored in localStorage for this destination
-    try {
-      const customKey = `custom_photos_${inDest.id}`;
-      const localPhotosStr = localStorage.getItem(customKey);
-      if (localPhotosStr) {
-        const localPhotos: GalleryImage[] = JSON.parse(localPhotosStr);
-        if (Array.isArray(localPhotos) && localPhotos.length > 0) {
-          const curIds = new Set((merged.gallery || []).map((g) => g.id));
-          const toAdd = localPhotos.filter((lp) => lp.url && !curIds.has(lp.id));
-          merged.gallery = [...toAdd, ...(merged.gallery || [])];
-        }
-      }
-    } catch (e) {}
 
     map.set(inDest.id, merged);
   });
@@ -1329,7 +1510,7 @@ export function getCachedDestinations(): Destination[] {
 
 /**
  * Subscribe to real-time destinations from Firestore,
- * with zero-subquery overhead to preserve Firestore read quotas.
+ * automatically hydrating any `destinations/{id}/gallery` subcollections on load/update.
  */
 export function subscribeToDestinations(
   onUpdate: (destinations: Destination[]) => void,
@@ -1338,13 +1519,34 @@ export function subscribeToDestinations(
   const destCol = collection(db, 'destinations');
   return onSnapshot(
     destCol,
-    (snapshot) => {
+    async (snapshot) => {
       if (!snapshot.empty) {
-        const dests = snapshot.docs.map((docSnap) => docSnap.data() as Destination);
-        const healed = healAndMergeDestinations(dests);
-        try {
-          localStorage.setItem(DESTINATIONS_CACHE_KEY, JSON.stringify(healed));
-        } catch (e) {}
+        const rawDests = snapshot.docs.map((docSnap) => ({
+          ...(docSnap.data() as Destination),
+          id: (docSnap.data() as Destination).id || docSnap.id
+        }));
+
+        // Hydrate subcollection gallery photos for any destination that stores photos in subcollection
+        // or has gallery items with empty URLs
+        const hydratedDests = await Promise.all(
+          rawDests.map(async (dest) => {
+            const needsSubFetch =
+              dest.hasSubcollectionGallery === true ||
+              (dest.gallery || []).some((g) => !g.url || g.url.trim() === '');
+
+            if (!needsSubFetch) return dest;
+
+            const versionKey = `${dest.updatedAt || ''}_${dest.gallery?.length || 0}`;
+            const subItems = await fetchDestinationSubcollectionGallery(dest.id, versionKey);
+            if (subItems.length > 0) {
+              return mergeSubcollectionGallery(dest, subItems);
+            }
+            return dest;
+          })
+        );
+
+        const healed = healAndMergeDestinations(hydratedDests);
+        safeCacheDestinationsToLocalStorage(healed);
         onUpdate(healed);
       } else {
         onUpdate(getCachedDestinations());
