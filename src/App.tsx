@@ -38,21 +38,49 @@ import { DestinationEditModal } from './components/DestinationEditModal';
 import { LoginLockGate } from './components/LoginLockGate';
 
 import { DESTINATIONS_DATA } from './data/destinations';
+import { MAGAZINE_ARTICLES_DATA } from './data/magazineArticles';
 import { Destination, AppAnnouncement, AppUISettings } from './types';
+import type { ArticleCategory, MagazineArticle } from './types/magazine';
 import { Compass, MapPin, Calendar, BookOpen, Shield, Sparkles, ExternalLink, Lock } from 'lucide-react';
+import {
+  DestinationModalTab,
+  GuideMainView,
+  ItineraryPlannerMode,
+  ParsedInternalRoute,
+  findArticleByKey,
+  findDestinationByKey,
+  getCategoryHref,
+  getDestinationHref,
+  getGuideHref,
+  getHomeHref,
+  getItineraryHref,
+  getMapHref,
+  getArticleHref,
+  parseInternalHash,
+} from './lib/internalLinks';
 
 export default function App() {
   const [destinations, setDestinations] = useState<Destination[]>(() => getCachedDestinations());
   const [selectedDestination, setSelectedDestination] = useState<Destination | null>(null);
-  const [modalInitialTab, setModalInitialTab] = useState<'overview' | 'gallery' | 'activities' | 'location'>('overview');
+  const [modalInitialTab, setModalInitialTab] = useState<DestinationModalTab>('overview');
   const [isFavoritesOpen, setIsFavoritesOpen] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<MainTabType>('destinations');
+  const [catalogCategory, setCatalogCategory] = useState<string>('all');
+  const [focusedMapDestId, setFocusedMapDestId] = useState<string | undefined>(undefined);
+  const [itineraryPlannerMode, setItineraryPlannerMode] = useState<ItineraryPlannerMode>('ai');
+  const [focusedItineraryId, setFocusedItineraryId] = useState<string | undefined>(undefined);
+  const [guideView, setGuideView] = useState<GuideMainView>('articles');
+  const [guideCategory, setGuideCategory] = useState<ArticleCategory>('all');
+  const [selectedArticleSlug, setSelectedArticleSlug] = useState<string | null>(null);
+  const [pendingRoute, setPendingRoute] = useState<ParsedInternalRoute | null>(null);
   const [plannerInitialPrompt, setPlannerInitialPrompt] = useState<string | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [authNoticeMessage, setAuthNoticeMessage] = useState<string | null>(null);
+  const initialHashAppliedRef = React.useRef(false);
+  const isApplyingHashRef = React.useRef(false);
 
   // Admin, System & UI Appearance state
   const [isAdminDashboardOpen, setIsAdminDashboardOpen] = useState(false);
@@ -141,9 +169,193 @@ export default function App() {
     };
   }, []);
 
+  const applyParsedRoute = (
+    parsed: ParsedInternalRoute,
+    options?: { allowLockedPrompt?: boolean; availableDestinations?: Destination[] }
+  ) => {
+    const destList = options?.availableDestinations || destinations;
+    const needsAuth =
+      parsed.tab !== 'destinations' || Boolean(parsed.destinationKey);
+
+    if (!currentUser && needsAuth) {
+      setPendingRoute(parsed);
+      if (options?.allowLockedPrompt) {
+        const lockLabel = parsed.destinationKey
+          ? 'Xem chi tiết điểm đến'
+          : parsed.tab === 'map'
+          ? 'Bản đồ số & Chỉ đường GPS'
+          : parsed.tab === 'itineraries'
+          ? 'AI Kiến tạo Lịch trình'
+          : 'Cẩm nang & Dự án du lịch';
+        setAuthNoticeMessage(
+          `Tính năng "${lockLabel}" đã bị khóa. Vui lòng đăng nhập để truy cập liên kết này.`
+        );
+        addToast(`🔒 Vui lòng đăng nhập để mở "${lockLabel}".`, 'error');
+        setIsAuthModalOpen(true);
+      }
+      return;
+    }
+
+    isApplyingHashRef.current = true;
+    try {
+      if (parsed.tab === 'destinations') {
+        setActiveTab('destinations');
+        setCatalogCategory(parsed.category || 'all');
+        setSelectedArticleSlug(null);
+
+        if (parsed.destinationKey) {
+          const matched = findDestinationByKey(destList, parsed.destinationKey);
+          if (matched) {
+            setSelectedDestination(matched);
+            setModalInitialTab(parsed.destinationTab || 'overview');
+          } else {
+            setSelectedDestination(null);
+          }
+        } else {
+          setSelectedDestination(null);
+        }
+      } else if (parsed.tab === 'map') {
+        setSelectedDestination(null);
+        setSelectedArticleSlug(null);
+        setActiveTab('map');
+        if (parsed.mapDestKey) {
+          const matched = findDestinationByKey(destList, parsed.mapDestKey);
+          setFocusedMapDestId(matched?.id || parsed.mapDestKey);
+        }
+      } else if (parsed.tab === 'itineraries') {
+        setSelectedDestination(null);
+        setSelectedArticleSlug(null);
+        setActiveTab('itineraries');
+        setItineraryPlannerMode(parsed.itineraryMode || 'ai');
+        if (parsed.itineraryId) {
+          setFocusedItineraryId(parsed.itineraryId);
+        }
+      } else if (parsed.tab === 'guide') {
+        setSelectedDestination(null);
+        setActiveTab('guide');
+        if (parsed.articleKey) {
+          const matchedArt = findArticleByKey(MAGAZINE_ARTICLES_DATA, parsed.articleKey);
+          setGuideView('articles');
+          setSelectedArticleSlug(matchedArt ? matchedArt.slug : null);
+        } else {
+          setSelectedArticleSlug(null);
+          setGuideView(parsed.guideView || 'articles');
+          if (parsed.guideCategory) {
+            setGuideCategory(parsed.guideCategory);
+          }
+        }
+      }
+    } finally {
+      setTimeout(() => {
+        isApplyingHashRef.current = false;
+      }, 0);
+    }
+  };
+
+  // Initial deep-link parse once auth finishes settling
+  useEffect(() => {
+    if (authLoading || initialHashAppliedRef.current) return;
+    initialHashAppliedRef.current = true;
+    const parsed = parseInternalHash(window.location.hash);
+    if (parsed.isExplicit) {
+      applyParsedRoute(parsed, { allowLockedPrompt: false });
+    }
+  }, [authLoading]);
+
+  // Complete queued pending route automatically after user logs in
+  useEffect(() => {
+    if (currentUser && pendingRoute) {
+      const next = pendingRoute;
+      setPendingRoute(null);
+      setIsAuthModalOpen(false);
+      setAuthNoticeMessage(null);
+      applyParsedRoute(next, { allowLockedPrompt: false });
+    }
+  }, [currentUser, pendingRoute]);
+
+  // Browser Back / Forward hash navigation
+  useEffect(() => {
+    const onHashChange = () => {
+      if (isApplyingHashRef.current) return;
+      const parsed = parseInternalHash(window.location.hash);
+      applyParsedRoute(parsed, { allowLockedPrompt: true });
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, [currentUser, destinations]);
+
+  // Sync canonical hash URL & document title whenever active route state changes
+  useEffect(() => {
+    if (authLoading || !initialHashAppliedRef.current || isApplyingHashRef.current) return;
+    const activeDest = selectedDestination
+      ? destinations.find((d) => d.id === selectedDestination.id) || selectedDestination
+      : null;
+
+    let targetHash = getHomeHref();
+    let targetTitle = 'PHÚ THỌ TRAVEL | Khám Phá Du Lịch Đất Tổ';
+
+    if (activeDest && currentUser) {
+      targetHash = getDestinationHref(activeDest, modalInitialTab);
+      targetTitle = `${activeDest.name} | PHÚ THỌ TRAVEL`;
+    } else if (activeTab === 'guide' && currentUser) {
+      if (selectedArticleSlug) {
+        const art = findArticleByKey(MAGAZINE_ARTICLES_DATA, selectedArticleSlug);
+        targetHash = art ? getArticleHref(art) : getGuideHref(guideView, guideCategory);
+        if (art) {
+          targetTitle = `${art.title} | Cẩm nang PHÚ THỌ TRAVEL`;
+        }
+      } else {
+        targetHash = getGuideHref(guideView, guideCategory);
+        targetTitle =
+          guideView === 'projects'
+            ? 'Dự án & Sáng kiến KHKT | PHÚ THỌ TRAVEL'
+            : guideView === 'bookmarks'
+            ? 'Bài viết đã lưu | PHÚ THỌ TRAVEL'
+            : 'Cẩm nang Du lịch Phú Thọ | PHÚ THỌ TRAVEL';
+      }
+    } else if (activeTab === 'map' && currentUser) {
+      targetHash = getMapHref(focusedMapDestId);
+      targetTitle = 'Bản đồ số Du lịch Phú Thọ | PHÚ THỌ TRAVEL';
+    } else if (activeTab === 'itineraries' && currentUser) {
+      targetHash = getItineraryHref({
+        mode: itineraryPlannerMode,
+        itineraryId: itineraryPlannerMode === 'curated' ? focusedItineraryId : undefined,
+      });
+      targetTitle =
+        itineraryPlannerMode === 'curated'
+          ? 'Lịch trình mẫu Phú Thọ | PHÚ THỌ TRAVEL'
+          : 'AI Kiến tạo Lịch trình Phú Thọ | PHÚ THỌ TRAVEL';
+    } else {
+      targetHash = getCategoryHref(catalogCategory);
+    }
+
+    document.title = targetTitle;
+    if (window.location.hash !== targetHash) {
+      try {
+        window.history.pushState(null, '', targetHash);
+      } catch {
+        window.location.hash = targetHash;
+      }
+    }
+  }, [
+    authLoading,
+    currentUser,
+    activeTab,
+    catalogCategory,
+    selectedDestination,
+    modalInitialTab,
+    focusedMapDestId,
+    itineraryPlannerMode,
+    focusedItineraryId,
+    guideView,
+    guideCategory,
+    selectedArticleSlug,
+    destinations,
+  ]);
+
   const handleOpenDestination = (
     dest: Destination,
-    tab: 'overview' | 'gallery' | 'activities' | 'location' = 'overview'
+    tab: DestinationModalTab = 'overview'
   ) => {
     if (!currentUser) {
       const tabLabels: Record<string, string> = {
@@ -153,13 +365,113 @@ export default function App() {
         activities: 'Trải nghiệm & Hoạt động',
       };
       const label = tabLabels[tab] || 'Xem chi tiết điểm đến';
+      setPendingRoute({
+        tab: 'destinations',
+        destinationKey: dest.slug || dest.id,
+        destinationTab: tab,
+        isExplicit: true,
+      });
       setAuthNoticeMessage(`Tính năng "${label}" của "${dest.name}" đã bị khóa. Vui lòng đăng nhập để mở khóa xem đầy đủ thông tin.`);
       addToast(`🔒 Tính năng "${label}" đã bị khóa! Vui lòng đăng nhập để tiếp tục.`, 'error');
       setIsAuthModalOpen(true);
       return;
     }
+    setSelectedArticleSlug(null);
     setSelectedDestination(dest);
     setModalInitialTab(tab);
+  };
+
+  const handleOpenMapAtDestination = (destId?: string) => {
+    if (!currentUser) {
+      setPendingRoute({
+        tab: 'map',
+        mapDestKey: destId,
+        isExplicit: true,
+      });
+      setAuthNoticeMessage('Tính năng "Bản đồ số & Chỉ đường GPS" đã bị khóa. Vui lòng đăng nhập để mở khóa sử dụng.');
+      addToast('🔒 Tính năng "Bản đồ số & Chỉ đường GPS" đã bị khóa! Vui lòng đăng nhập để sử dụng.', 'error');
+      setIsAuthModalOpen(true);
+      return;
+    }
+    setSelectedDestination(null);
+    setSelectedArticleSlug(null);
+    if (destId) setFocusedMapDestId(destId);
+    setActiveTab('map');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenItinerary = (options?: {
+    mode?: ItineraryPlannerMode;
+    itineraryId?: string;
+    prompt?: string;
+  }) => {
+    if (!currentUser) {
+      setPendingRoute({
+        tab: 'itineraries',
+        itineraryMode: options?.mode || 'ai',
+        itineraryId: options?.itineraryId,
+        isExplicit: true,
+      });
+      setAuthNoticeMessage('Tính năng "AI Kiến tạo Lịch trình" đã bị khóa. Vui lòng đăng nhập để mở khóa sử dụng.');
+      addToast('🔒 Tính năng "AI Kiến tạo Lịch trình" đã bị khóa! Vui lòng đăng nhập để sử dụng.', 'error');
+      setIsAuthModalOpen(true);
+      return;
+    }
+    setSelectedDestination(null);
+    setSelectedArticleSlug(null);
+    if (options?.prompt) setPlannerInitialPrompt(options.prompt);
+    setItineraryPlannerMode(options?.mode || 'ai');
+    if (options?.itineraryId) setFocusedItineraryId(options.itineraryId);
+    setActiveTab('itineraries');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenGuide = (view: GuideMainView = 'articles', category: ArticleCategory = 'all') => {
+    if (!currentUser) {
+      setPendingRoute({
+        tab: 'guide',
+        guideView: view,
+        guideCategory: category,
+        isExplicit: true,
+      });
+      setAuthNoticeMessage('Tính năng "Cẩm nang & Dự án du lịch" đã bị khóa. Vui lòng đăng nhập để mở khóa sử dụng.');
+      addToast('🔒 Tính năng "Cẩm nang & Dự án du lịch" đã bị khóa! Vui lòng đăng nhập để sử dụng.', 'error');
+      setIsAuthModalOpen(true);
+      return;
+    }
+    setSelectedDestination(null);
+    setSelectedArticleSlug(null);
+    setGuideView(view);
+    setGuideCategory(category);
+    setActiveTab('guide');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenArticle = (articleOrSlug: MagazineArticle | string) => {
+    const slug = typeof articleOrSlug === 'string' ? articleOrSlug : articleOrSlug.slug || articleOrSlug.id;
+    if (!currentUser) {
+      setPendingRoute({
+        tab: 'guide',
+        guideView: 'articles',
+        articleKey: slug,
+        isExplicit: true,
+      });
+      setAuthNoticeMessage('Tính năng "Cẩm nang & Dự án du lịch" đã bị khóa. Vui lòng đăng nhập để mở khóa đọc bài viết.');
+      addToast('🔒 Vui lòng đăng nhập để đọc toàn văn bài viết cẩm nang.', 'error');
+      setIsAuthModalOpen(true);
+      return;
+    }
+    setSelectedDestination(null);
+    setGuideView('articles');
+    setActiveTab('guide');
+    setSelectedArticleSlug(slug);
+  };
+
+  const handleSelectCatalogCategory = (catId: string) => {
+    setSelectedDestination(null);
+    setSelectedArticleSlug(null);
+    setActiveTab('destinations');
+    setCatalogCategory(catId || 'all');
   };
 
   // Load favorites from localStorage (default is empty [])
@@ -276,10 +588,15 @@ export default function App() {
         guide: 'Cẩm nang & Dự án du lịch'
       };
       const label = tabNames[tab] || tab;
+      setPendingRoute({ tab, isExplicit: true });
       setAuthNoticeMessage(`Tính năng "${label}" đã bị khóa. Vui lòng đăng nhập để mở khóa sử dụng.`);
       addToast(`🔒 Tính năng "${label}" đã bị khóa! Vui lòng đăng nhập để sử dụng.`, 'error');
       setIsAuthModalOpen(true);
       return;
+    }
+    setSelectedDestination(null);
+    if (tab !== 'guide') {
+      setSelectedArticleSlug(null);
     }
     setActiveTab(tab);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -364,17 +681,33 @@ export default function App() {
         {/* Compact Hero Banner */}
         <HeroSection
           destinations={destinations}
+          currentUser={currentUser}
           onSelectDestination={(dest) => handleOpenDestination(dest, 'overview')}
-          onOpenDigitalMap={() => handleTabChange('map')}
+          onOpenDigitalMap={() => handleOpenMapAtDestination()}
+          onOpenDestinations={() => {
+            handleSelectCatalogCategory('all');
+            const el = document.getElementById('destinations-catalog');
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }}
+          onOpenItineraryPlanner={() => handleOpenItinerary({ mode: 'ai' })}
+          onOpenAuth={() => {
+            setAuthNoticeMessage('Tính năng "Ngắm Phú Thọ qua 360° VR" đã bị khóa. Vui lòng đăng nhập để mở khóa trải nghiệm.');
+            addToast('🔒 Tính năng "Ngắm Phú Thọ qua 360° VR" đã bị khóa! Vui lòng đăng nhập.', 'error');
+            setIsAuthModalOpen(true);
+          }}
           uiSettings={uiSettings}
         />
 
         {/* Elevated View Tabs Switcher Bar with Dark Depth Dock */}
         <div className="bg-[#09120e]/95 backdrop-blur-xl border-b border-emerald-950/90 sticky top-16 z-30 shadow-[0_10px_35px_rgba(0,0,0,0.7)]">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between overflow-x-auto gap-4">
-            <div className="flex items-center gap-1.5 p-1 bg-[#050907]/90 backdrop-blur-md rounded-2xl border border-emerald-900/70 shadow-inner shrink-0">
-              <button
-                onClick={() => handleTabChange('destinations')}
+            <nav aria-label="Điều hướng chuyên mục chính" className="flex items-center gap-1.5 p-1 bg-[#050907]/90 backdrop-blur-md rounded-2xl border border-emerald-900/70 shadow-inner shrink-0">
+              <a
+                href={getHomeHref()}
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleTabChange('destinations');
+                }}
                 data-cursor="Điểm đến"
                 className={`interactive-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
                   activeTab === 'destinations'
@@ -384,10 +717,14 @@ export default function App() {
               >
                 <Compass className={`w-3.5 h-3.5 ${activeTab === 'destinations' ? 'text-amber-400' : 'text-stone-400'}`} />
                 <span>{destinations.length} Điểm đến</span>
-              </button>
+              </a>
 
-              <button
-                onClick={() => handleTabChange('map')}
+              <a
+                href={getMapHref(focusedMapDestId)}
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleTabChange('map');
+                }}
                 data-cursor="Bản đồ"
                 className={`interactive-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
                   activeTab === 'map'
@@ -398,10 +735,14 @@ export default function App() {
                 <MapPin className={`w-3.5 h-3.5 ${activeTab === 'map' ? 'text-amber-400' : 'text-stone-400'}`} />
                 <span>Bản đồ số & Chỉ đường</span>
                 {!currentUser && <Lock className="w-3 h-3 text-stone-500" />}
-              </button>
+              </a>
 
-              <button
-                onClick={() => handleTabChange('itineraries')}
+              <a
+                href={getItineraryHref({ mode: itineraryPlannerMode })}
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleTabChange('itineraries');
+                }}
                 data-cursor="AI Lịch trình"
                 className={`interactive-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
                   activeTab === 'itineraries'
@@ -412,10 +753,14 @@ export default function App() {
                 <Sparkles className="w-3.5 h-3.5 text-amber-400 animate-pulse" />
                 <span>AI Kiến tạo Lịch trình</span>
                 {!currentUser && <Lock className="w-3 h-3 text-stone-500" />}
-              </button>
+              </a>
 
-              <button
-                onClick={() => handleTabChange('guide')}
+              <a
+                href={getGuideHref(guideView, guideCategory)}
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleTabChange('guide');
+                }}
                 data-cursor="Cẩm nang"
                 className={`interactive-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
                   activeTab === 'guide'
@@ -426,7 +771,7 @@ export default function App() {
                 <BookOpen className={`w-3.5 h-3.5 ${activeTab === 'guide' ? 'text-amber-400' : 'text-stone-400'}`} />
                 <span>Cẩm nang & Dự án</span>
                 {!currentUser && <Lock className="w-3 h-3 text-stone-500" />}
-              </button>
+              </a>
 
               {/* NGẮM PHÚ THỌ QUA 360 Link */}
               <a
@@ -458,7 +803,7 @@ export default function App() {
                   </span>
                 )}
               </a>
-            </div>
+            </nav>
 
             <div className="flex items-center gap-3 shrink-0">
               {isAdmin && (
@@ -483,8 +828,17 @@ export default function App() {
               <DestinationsCatalog
                 destinations={destinations}
                 favorites={favorites}
+                activeCategory={catalogCategory}
+                onSelectCategory={handleSelectCatalogCategory}
                 onToggleFavorite={handleToggleFavorite}
                 onSelectDestination={handleOpenDestination}
+                onOpenMapAtDestination={handleOpenMapAtDestination}
+                onOpenItineraryForDestination={(dest) =>
+                  handleOpenItinerary({
+                    mode: 'ai',
+                    prompt: `Lập lịch trình tham quan chi tiết kết hợp ${dest.name} (${dest.district}) trong 1 đến 2 ngày, tối ưu di chuyển và ăn uống đặc sản Phú Thọ.`,
+                  })
+                }
                 isAdmin={isAdmin}
                 onEditDestination={(dest) => setEditingDestination(dest)}
                 onAddNewDestination={() => setEditingDestination('new')}
@@ -496,7 +850,11 @@ export default function App() {
             {activeTab === 'map' && (
               <InteractiveDigitalMap
                 destinations={destinations}
+                focusedDestId={focusedMapDestId}
+                onFocusDestChange={(destId) => setFocusedMapDestId(destId)}
                 onSelectDestination={(dest) => handleOpenDestination(dest, 'overview')}
+                onOpenArticle={handleOpenArticle}
+                onOpenItinerary={(prompt) => handleOpenItinerary({ mode: 'ai', prompt })}
                 onOpenEarth={() => {}}
               />
             )}
@@ -506,7 +864,13 @@ export default function App() {
               <ItinerariesSection
                 destinations={destinations}
                 currentUser={currentUser}
+                plannerMode={itineraryPlannerMode}
+                onChangePlannerMode={(mode) => setItineraryPlannerMode(mode)}
+                focusedItineraryId={focusedItineraryId}
+                onChangeFocusedItinerary={(id) => setFocusedItineraryId(id)}
                 onSelectDestination={(dest) => handleOpenDestination(dest, 'overview')}
+                onOpenMapAtDestination={handleOpenMapAtDestination}
+                onOpenArticle={handleOpenArticle}
                 onShowToast={addToast}
                 onOpenAuth={() => setIsAuthModalOpen(true)}
                 initialPrompt={plannerInitialPrompt}
@@ -517,12 +881,21 @@ export default function App() {
             {activeTab === 'guide' && (
               <GuideAndProjectSection
                 destinations={destinations}
+                activeMainView={guideView}
+                onChangeMainView={(v) => {
+                  setGuideView(v);
+                  setSelectedArticleSlug(null);
+                }}
+                selectedCategory={guideCategory}
+                onChangeCategory={(cat) => setGuideCategory(cat)}
+                selectedArticleSlug={selectedArticleSlug}
+                onSelectArticleSlug={(slug) => setSelectedArticleSlug(slug)}
                 onSelectDestination={(dest) => handleOpenDestination(dest, 'overview')}
+                onOpenMapAtDestination={handleOpenMapAtDestination}
                 onNavigateToTab={(tab) => handleTabChange(tab)}
                 onShowToast={addToast}
                 onTriggerAiPlannerWithPrompt={(prompt) => {
-                  setPlannerInitialPrompt(prompt);
-                  handleTabChange('itineraries');
+                  handleOpenItinerary({ mode: 'ai', prompt });
                 }}
               />
             )}
@@ -530,14 +903,14 @@ export default function App() {
 
       {/* Footer */}
       <Footer
-        onNavigateSection={(tabId) => {
-          if (!currentUser) {
-            setIsAuthModalOpen(true);
-            addToast('Vui lòng đăng nhập để truy cập tính năng', 'info');
-            return;
-          }
-          handleTabChange(tabId as any);
-        }}
+        destinations={destinations}
+        currentUser={currentUser}
+        onNavigateSection={(tabId) => handleTabChange(tabId as MainTabType)}
+        onSelectDestination={(dest) => handleOpenDestination(dest, 'overview')}
+        onOpenMap={handleOpenMapAtDestination}
+        onOpenItinerary={(mode) => handleOpenItinerary({ mode })}
+        onOpenGuide={handleOpenGuide}
+        onOpenArticle={handleOpenArticle}
         uiSettings={uiSettings}
       />
 
@@ -547,10 +920,20 @@ export default function App() {
           destination={activeSelectedDestination}
           allDestinations={destinations}
           initialTab={modalInitialTab}
+          onTabChange={(nextTab) => setModalInitialTab(nextTab)}
           isFavorite={activeSelectedDestination ? favorites.includes(activeSelectedDestination.id) : false}
           onToggleFavorite={handleToggleFavorite}
           onClose={() => setSelectedDestination(null)}
           onSelectRelated={(dest) => handleOpenDestination(dest, 'overview')}
+          onSelectCategoryFilter={(catId) => handleSelectCatalogCategory(catId)}
+          onOpenDigitalMap={(destId) => handleOpenMapAtDestination(destId)}
+          onOpenItineraryPlanner={(dest) =>
+            handleOpenItinerary({
+              mode: 'ai',
+              prompt: `Tạo lịch trình trải nghiệm trọn vẹn tại ${dest.name} (${dest.district}) và các điểm lân cận, kèm gợi ý ẩm thực đặc sản địa phương.`,
+            })
+          }
+          onOpenArticle={handleOpenArticle}
           onShowToast={addToast}
           isAdmin={isAdmin}
           onEditDestination={(dest) => {

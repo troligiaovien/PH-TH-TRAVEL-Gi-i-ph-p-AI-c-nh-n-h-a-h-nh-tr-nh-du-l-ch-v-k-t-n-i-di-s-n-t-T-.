@@ -50,11 +50,20 @@ import {
 } from '../lib/aiPlannerService';
 import type { Destination } from '../types';
 import { ItineraryRouteMap } from './ItineraryRouteMap';
+import { MAGAZINE_ARTICLES_DATA } from '../data/magazineArticles';
+import {
+  getArticleHref,
+  getDestinationHref,
+  getMapHref,
+  getRelatedArticlesForDestination,
+} from '../lib/internalLinks';
 
 interface AITravelPlannerProps {
   destinations: Destination[];
   currentUser: User | null;
   onSelectDestination: (dest: Destination) => void;
+  onOpenMapAtDestination?: (destId?: string) => void;
+  onOpenArticle?: (slug: string) => void;
   onShowToast: (message: string, type?: 'success' | 'info' | 'error') => void;
   onOpenAuth: () => void;
   initialPrompt?: string | null;
@@ -71,6 +80,8 @@ export const AITravelPlanner: React.FC<AITravelPlannerProps> = ({
   destinations,
   currentUser,
   onSelectDestination,
+  onOpenMapAtDestination,
+  onOpenArticle,
   onShowToast,
   onOpenAuth,
   initialPrompt = null,
@@ -1131,13 +1142,46 @@ export const AITravelPlanner: React.FC<AITravelPlannerProps> = ({
                                 )}
 
                                 {matchedDest && (
-                                  <button
-                                    onClick={() => onSelectDestination(matchedDest)}
-                                    className="ml-auto text-xs font-bold text-stone-900 hover:text-amber-600 hover:underline flex items-center gap-1 cursor-pointer"
-                                  >
-                                    <span>Xem chi tiết danh thắng</span>
-                                    <ArrowRight className="w-3.5 h-3.5" />
-                                  </button>
+                                  <div className="ml-auto flex flex-wrap items-center gap-3">
+                                    {onOpenMapAtDestination && (
+                                      <a
+                                        href={getMapHref(matchedDest.id)}
+                                        onClick={(e) => {
+                                          e.preventDefault();
+                                          onOpenMapAtDestination(matchedDest.id);
+                                        }}
+                                        className="text-xs font-semibold text-emerald-800 hover:text-emerald-950 hover:underline flex items-center gap-1 cursor-pointer"
+                                      >
+                                        <MapPin className="w-3.5 h-3.5" />
+                                        <span>Bản đồ số</span>
+                                      </a>
+                                    )}
+                                    {onOpenArticle &&
+                                      getRelatedArticlesForDestination(matchedDest.id, MAGAZINE_ARTICLES_DATA, 1).map((art) => (
+                                        <a
+                                          key={art.id}
+                                          href={getArticleHref(art)}
+                                          onClick={(e) => {
+                                            e.preventDefault();
+                                            onOpenArticle(art.slug);
+                                          }}
+                                          className="text-xs font-semibold text-amber-700 hover:text-amber-900 hover:underline flex items-center gap-1 cursor-pointer"
+                                        >
+                                          <span>Cẩm nang</span>
+                                        </a>
+                                      ))}
+                                    <a
+                                      href={getDestinationHref(matchedDest)}
+                                      onClick={(e) => {
+                                        e.preventDefault();
+                                        onSelectDestination(matchedDest);
+                                      }}
+                                      className="text-xs font-bold text-stone-900 hover:text-amber-600 hover:underline flex items-center gap-1 cursor-pointer"
+                                    >
+                                      <span>Xem chi tiết danh thắng</span>
+                                      <ArrowRight className="w-3.5 h-3.5" />
+                                    </a>
+                                  </div>
                                 )}
                               </div>
 

@@ -1,18 +1,33 @@
 import React, { useState } from 'react';
-import { Search, Compass, MapPin, ArrowRight, X } from 'lucide-react';
+import type { User } from 'firebase/auth';
+import { Search, ArrowRight, X } from 'lucide-react';
 import { Destination, AppUISettings } from '../types';
+import {
+  getDestinationHref,
+  getHomeHref,
+  getItineraryHref,
+  getMapHref,
+} from '../lib/internalLinks';
 
 interface HeroSectionProps {
   destinations: Destination[];
+  currentUser?: User | null;
   onSelectDestination: (destination: Destination) => void;
   onOpenDigitalMap: () => void;
+  onOpenDestinations?: () => void;
+  onOpenItineraryPlanner?: () => void;
+  onOpenAuth?: () => void;
   uiSettings?: AppUISettings;
 }
 
 export const HeroSection: React.FC<HeroSectionProps> = ({
   destinations,
+  currentUser = null,
   onSelectDestination,
   onOpenDigitalMap,
+  onOpenDestinations,
+  onOpenItineraryPlanner,
+  onOpenAuth,
   uiSettings,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -149,27 +164,59 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           {subtitle}
         </p>
 
-        {/* Curatorial Heritage Utility Strip */}
+        {/* Curatorial Heritage Utility Strip with Interactive Internal Links */}
         <div className="mt-5 flex items-center justify-center flex-wrap gap-x-4 gap-y-2 text-[11px] sm:text-xs font-semibold text-stone-300/90">
-          <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-stone-900/60 border border-stone-800/80 backdrop-blur-xs">
+          <a
+            href={getHomeHref()}
+            onClick={(e) => {
+              e.preventDefault();
+              if (onOpenDestinations) onOpenDestinations();
+            }}
+            className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-stone-900/60 hover:bg-emerald-950/90 border border-stone-800/80 hover:border-amber-400/50 backdrop-blur-xs transition-colors hover:text-amber-300 cursor-pointer"
+          >
             <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-            <span>5 Di tích & Danh thắng xác minh</span>
-          </div>
+            <span>{destinations.length} Di tích & Danh thắng xác minh</span>
+          </a>
           <span className="text-stone-600 hidden sm:inline">·</span>
-          <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-stone-900/60 border border-stone-800/80 backdrop-blur-xs">
+          <a
+            href={getMapHref()}
+            onClick={(e) => {
+              e.preventDefault();
+              onOpenDigitalMap();
+            }}
+            className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-stone-900/60 hover:bg-emerald-950/90 border border-stone-800/80 hover:border-emerald-400/50 backdrop-blur-xs transition-colors hover:text-amber-300 cursor-pointer"
+          >
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
             <span>Định vị GPS thực địa</span>
-          </div>
+          </a>
           <span className="text-stone-600 hidden sm:inline">·</span>
-          <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-stone-900/60 border border-stone-800/80 backdrop-blur-xs">
+          <a
+            href="https://dulichphutho.com.vn/vi/explore360"
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(e) => {
+              if (!currentUser) {
+                e.preventDefault();
+                if (onOpenAuth) onOpenAuth();
+              }
+            }}
+            className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-stone-900/60 hover:bg-emerald-950/90 border border-stone-800/80 hover:border-amber-300/50 backdrop-blur-xs transition-colors hover:text-amber-300 cursor-pointer"
+          >
             <span className="w-1.5 h-1.5 rounded-full bg-amber-300" />
             <span>Trải nghiệm 360° VR Đất Tổ</span>
-          </div>
+          </a>
           <span className="text-stone-600 hidden sm:inline">·</span>
-          <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-stone-900/60 border border-stone-800/80 backdrop-blur-xs">
+          <a
+            href={getItineraryHref({ mode: 'ai' })}
+            onClick={(e) => {
+              e.preventDefault();
+              if (onOpenItineraryPlanner) onOpenItineraryPlanner();
+            }}
+            className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-stone-900/60 hover:bg-emerald-950/90 border border-stone-800/80 hover:border-emerald-300/50 backdrop-blur-xs transition-colors hover:text-amber-300 cursor-pointer"
+          >
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-300" />
             <span>AI Lập lịch trình thông minh</span>
-          </div>
+          </a>
         </div>
 
         {/* Premium Live Search Bar */}
@@ -213,13 +260,17 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           <div className="mt-3.5 flex items-center justify-center flex-wrap gap-1.5 text-[11px] text-stone-400">
             <span className="text-stone-400 font-medium mr-0.5">Gợi ý tìm nhanh:</span>
             {destinations.slice(0, 4).map((d) => (
-              <button
+              <a
                 key={d.id}
-                onClick={() => onSelectDestination(d)}
+                href={getDestinationHref(d)}
+                onClick={(e) => {
+                  e.preventDefault();
+                  onSelectDestination(d);
+                }}
                 className="interactive-btn px-3 py-1 rounded-full bg-stone-900/90 hover:bg-emerald-950 text-stone-300 hover:text-amber-300 border border-stone-800 hover:border-amber-400/50 backdrop-blur-xs transition-all cursor-pointer shadow-2xs hover:shadow-xs"
               >
                 {d.name}
-              </button>
+              </a>
             ))}
           </div>
 
@@ -229,9 +280,11 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               {filteredSuggestions.length > 0 ? (
                 <div className="py-1">
                   {filteredSuggestions.map((dest) => (
-                    <button
+                    <a
                       key={dest.id}
-                      onClick={() => {
+                      href={getDestinationHref(dest)}
+                      onClick={(e) => {
+                        e.preventDefault();
                         onSelectDestination(dest);
                         setSearchTerm('');
                       }}
@@ -255,7 +308,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                       <span className="text-xs text-amber-400 font-semibold group-hover:translate-x-1 transition-transform flex items-center gap-1">
                         Chi tiết <ArrowRight className="w-3.5 h-3.5" />
                       </span>
-                    </button>
+                    </a>
                   ))}
                 </div>
               ) : (

@@ -14,14 +14,23 @@ import {
 import { Destination } from '../types';
 import { CATEGORIES_FILTER_LIST } from '../data/destinations';
 import { SwipeablePhotoShowcase } from './SwipeablePhotoShowcase';
+import {
+  getCategoryHref,
+  getDestinationHref,
+  getMapHref,
+} from '../lib/internalLinks';
 
 import type { User } from 'firebase/auth';
 
 interface DestinationsCatalogProps {
   destinations: Destination[];
   favorites: string[];
+  activeCategory?: string;
+  onSelectCategory?: (categoryId: string) => void;
   onToggleFavorite: (id: string) => void;
   onSelectDestination: (dest: Destination, tab?: 'overview' | 'gallery' | 'activities' | 'location') => void;
+  onOpenMapAtDestination?: (destId: string) => void;
+  onOpenItineraryForDestination?: (dest: Destination) => void;
   isAdmin?: boolean;
   onEditDestination?: (dest: Destination) => void;
   onAddNewDestination?: () => void;
@@ -31,14 +40,23 @@ interface DestinationsCatalogProps {
 export const DestinationsCatalog: React.FC<DestinationsCatalogProps> = ({
   destinations,
   favorites,
+  activeCategory: controlledCategory,
+  onSelectCategory,
   onToggleFavorite,
   onSelectDestination,
+  onOpenMapAtDestination,
   isAdmin = false,
   onEditDestination,
   onAddNewDestination,
   currentUser,
 }) => {
-  const [activeCategory, setActiveCategory] = useState<string>('all');
+  const [localCategory, setLocalCategory] = useState<string>('all');
+  const activeCategory = controlledCategory !== undefined ? controlledCategory : localCategory;
+
+  const handleCategoryChange = (catId: string) => {
+    setLocalCategory(catId);
+    if (onSelectCategory) onSelectCategory(catId);
+  };
   const [showcaseDestId, setShowcaseDestId] = useState<string>('den-hung');
 
   const filtered = destinations.filter((dest) => {
@@ -55,7 +73,7 @@ export const DestinationsCatalog: React.FC<DestinationsCatalogProps> = ({
     destinationsWithGallery[0];
 
   return (
-    <div className="py-10 bg-gradient-to-b from-[#08100d] via-[#0b1612] to-[#060b09] text-stone-100 relative overflow-hidden">
+    <div id="destinations-catalog" className="py-10 bg-gradient-to-b from-[#08100d] via-[#0b1612] to-[#060b09] text-stone-100 relative overflow-hidden">
       {/* Soft atmospheric ambient light blooms for depth */}
       <div className="absolute top-12 left-1/4 w-[500px] h-[500px] bg-amber-400/10 blur-[150px] pointer-events-none rounded-full" />
       <div className="absolute top-1/2 right-10 w-[500px] h-[500px] bg-emerald-600/15 blur-[160px] pointer-events-none rounded-full" />
@@ -91,9 +109,13 @@ export const DestinationsCatalog: React.FC<DestinationsCatalogProps> = ({
           {/* Clean Segmented Category Filters with Inset Depth */}
           <div className="flex items-center gap-1 p-1 bg-[#060a08]/90 rounded-2xl border border-emerald-900/80 shadow-inner overflow-x-auto">
             {CATEGORIES_FILTER_LIST.map((cat) => (
-              <button
+              <a
                 key={cat.id}
-                onClick={() => setActiveCategory(cat.id)}
+                href={getCategoryHref(cat.id)}
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleCategoryChange(cat.id);
+                }}
                 className={`px-3.5 py-1.5 text-xs font-bold rounded-xl transition-all whitespace-nowrap cursor-pointer ${
                   activeCategory === cat.id
                     ? 'bg-gradient-to-r from-emerald-900 via-emerald-850 to-emerald-900 text-amber-300 shadow-[0_2px_12px_rgba(16,185,129,0.35)] ring-1 ring-amber-400/60'
@@ -101,7 +123,7 @@ export const DestinationsCatalog: React.FC<DestinationsCatalogProps> = ({
                 }`}
               >
                 {cat.label}
-              </button>
+              </a>
             ))}
           </div>
         </div>
@@ -120,32 +142,39 @@ export const DestinationsCatalog: React.FC<DestinationsCatalogProps> = ({
               >
                 <div>
                   {/* Card Visual Banner WITH REAL COVER PHOTO */}
-                  <div
-                    onClick={() => onSelectDestination(dest, 'overview')}
-                    className="relative aspect-[16/10] bg-stone-900 overflow-hidden flex flex-col justify-between text-white p-5 cursor-pointer rounded-t-3xl"
-                  >
-                    {dest.coverImage ? (
-                      <img
-                        src={dest.coverImage}
-                        alt={dest.name}
-                        referrerPolicy="no-referrer"
-                        className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-108"
-                        onError={(e) => {
-                          e.currentTarget.onerror = null;
-                          e.currentTarget.src = '/images/den-hung/cover.jpg';
-                        }}
-                      />
-                    ) : (
-                      <div
-                        className={`absolute inset-0 bg-gradient-to-br ${dest.imagePlaceholder.colorGradient}`}
-                      />
-                    )}
+                  <div className="relative aspect-[16/10] bg-stone-900 overflow-hidden flex flex-col justify-between text-white p-5 rounded-t-3xl">
+                    <a
+                      href={getDestinationHref(dest)}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onSelectDestination(dest, 'overview');
+                      }}
+                      className="absolute inset-0 z-0 cursor-pointer"
+                      aria-label={`Xem chi tiết ${dest.name}`}
+                    >
+                      {dest.coverImage ? (
+                        <img
+                          src={dest.coverImage}
+                          alt={dest.name}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-108"
+                          onError={(e) => {
+                            e.currentTarget.onerror = null;
+                            e.currentTarget.src = '/images/den-hung/cover.jpg';
+                          }}
+                        />
+                      ) : (
+                        <div
+                          className={`w-full h-full bg-gradient-to-br ${dest.imagePlaceholder.colorGradient}`}
+                        />
+                      )}
+                    </a>
 
                     {/* Multi-layered dark gradient vignette */}
                     <div className="absolute inset-0 bg-gradient-to-t from-stone-950 via-stone-950/25 to-stone-950/40 pointer-events-none group-hover:from-stone-950/90 transition-all duration-400" />
 
                     {/* Top kicker and bookmark button */}
-                    <div className="relative z-10 flex items-center justify-between">
+                    <div className="relative z-10 flex items-center justify-between pointer-events-none">
                       <span className="px-3 py-1 rounded-xl bg-stone-950/85 backdrop-blur-md text-[11px] font-bold tracking-wider uppercase text-amber-300 border border-amber-400/40 shadow-sm">
                         {dest.kicker}
                       </span>
@@ -155,7 +184,7 @@ export const DestinationsCatalog: React.FC<DestinationsCatalogProps> = ({
                           e.stopPropagation();
                           onToggleFavorite(dest.id);
                         }}
-                        className={`interactive-btn p-2.5 rounded-full transition-all cursor-pointer ${
+                        className={`pointer-events-auto interactive-btn p-2.5 rounded-full transition-all cursor-pointer ${
                           isFavorite
                             ? 'bg-amber-400 text-stone-950 shadow-md ring-2 ring-amber-300/80 scale-105'
                             : 'bg-stone-950/70 backdrop-blur-md text-stone-200 hover:bg-amber-400 hover:text-stone-950 hover:scale-105 border border-white/10'
@@ -168,7 +197,7 @@ export const DestinationsCatalog: React.FC<DestinationsCatalogProps> = ({
                     </div>
 
                     {/* Bottom info on cover photo */}
-                    <div className="relative z-10 flex items-end justify-between text-[11px]">
+                    <div className="relative z-10 flex items-end justify-between text-[11px] pointer-events-none">
                       <div className="text-white drop-shadow-sm">
                         <span className="text-sm mr-1.5">{dest.imagePlaceholder.symbol}</span>
                         <span className="text-stone-100 text-xs font-semibold">
@@ -176,16 +205,18 @@ export const DestinationsCatalog: React.FC<DestinationsCatalogProps> = ({
                         </span>
                       </div>
                       {hasGallery && (
-                        <button
+                        <a
+                          href={getDestinationHref(dest, 'gallery')}
                           onClick={(e) => {
+                            e.preventDefault();
                             e.stopPropagation();
                             onSelectDestination(dest, 'gallery');
                           }}
-                          className="px-2.5 py-1 rounded-full bg-stone-950/85 backdrop-blur-md text-amber-300 text-[11px] font-bold border border-amber-300/40 hover:bg-amber-400 hover:text-stone-950 transition-all cursor-pointer flex items-center gap-1.5 shadow-sm"
+                          className="pointer-events-auto px-2.5 py-1 rounded-full bg-stone-950/85 backdrop-blur-md text-amber-300 text-[11px] font-bold border border-amber-300/40 hover:bg-amber-400 hover:text-stone-950 transition-all cursor-pointer flex items-center gap-1.5 shadow-sm"
                         >
                           <Camera className="w-3.5 h-3.5" />
                           <span>{dest.gallery?.length} ảnh</span>
-                        </button>
+                        </a>
                       )}
                     </div>
                   </div>
@@ -200,11 +231,17 @@ export const DestinationsCatalog: React.FC<DestinationsCatalogProps> = ({
                     </div>
 
                     {/* Title */}
-                    <h3
-                      onClick={() => onSelectDestination(dest, 'overview')}
-                      className="text-xl font-serif font-black text-stone-100 group-hover:text-amber-300 transition-colors cursor-pointer tracking-tight"
-                    >
-                      {dest.name}
+                    <h3 className="text-xl font-serif font-black text-stone-100 group-hover:text-amber-300 transition-colors tracking-tight">
+                      <a
+                        href={getDestinationHref(dest)}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          onSelectDestination(dest, 'overview');
+                        }}
+                        className="cursor-pointer hover:underline decoration-amber-400/50 underline-offset-4"
+                      >
+                        {dest.name}
+                      </a>
                     </h3>
 
                     {/* Short Description */}
@@ -217,20 +254,28 @@ export const DestinationsCatalog: React.FC<DestinationsCatalogProps> = ({
                       <div className="mt-3.5 pt-3 border-t border-emerald-950/80">
                         <div className="flex items-center justify-between text-[11px] text-stone-400 mb-2">
                           <span className="font-bold text-amber-300">Góc cảnh sắc nổi bật:</span>
-                          <button
-                            onClick={() => onSelectDestination(dest, 'gallery')}
+                          <a
+                            href={getDestinationHref(dest, 'gallery')}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              onSelectDestination(dest, 'gallery');
+                            }}
                             className="text-white font-bold hover:text-amber-300 hover:underline cursor-pointer flex items-center gap-1"
                           >
                             <span>Xem tất cả ({dest.gallery?.length})</span>
                             <ArrowRight className="w-3 h-3" />
-                          </button>
+                          </a>
                         </div>
                         <div className="grid grid-cols-4 gap-1.5">
                           {dest.gallery?.slice(0, 4).map((g, gIdx) => (
-                            <button
+                            <a
                               key={g.id}
-                              onClick={() => onSelectDestination(dest, 'gallery')}
-                              className="group/thumb relative aspect-4/3 rounded-lg overflow-hidden bg-[#060a08] border border-emerald-900/80 hover:border-amber-400/80 transition-all cursor-pointer"
+                              href={getDestinationHref(dest, 'gallery')}
+                              onClick={(e) => {
+                                e.preventDefault();
+                                onSelectDestination(dest, 'gallery');
+                              }}
+                              className="group/thumb relative aspect-4/3 rounded-lg overflow-hidden bg-[#060a08] border border-emerald-900/80 hover:border-amber-400/80 transition-all cursor-pointer block"
                               title={g.title || g.tag}
                             >
                               {g.url ? (
@@ -254,7 +299,7 @@ export const DestinationsCatalog: React.FC<DestinationsCatalogProps> = ({
                                   +{(dest.gallery?.length || 0) - 4}
                                 </div>
                               )}
-                            </button>
+                            </a>
                           ))}
                         </div>
                       </div>
@@ -265,25 +310,33 @@ export const DestinationsCatalog: React.FC<DestinationsCatalogProps> = ({
                 {/* Card Action Footer with Layered Contrast */}
                 <div className="px-6 pb-5 pt-3.5 border-t border-emerald-950/80 flex items-center justify-between gap-2 bg-[#060a08]/90 rounded-b-3xl">
                   <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => onSelectDestination(dest, 'overview')}
+                    <a
+                      href={getDestinationHref(dest)}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onSelectDestination(dest, 'overview');
+                      }}
                       data-cursor="Chi tiết"
                       className="interactive-btn group/btn px-4 py-2 text-xs font-bold text-stone-950 bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 rounded-xl transition-all cursor-pointer inline-flex items-center gap-1.5 shadow-[0_4px_16px_rgba(245,158,11,0.35)] hover:shadow-amber-400/50 border border-amber-300"
                     >
                       <span>Xem chi tiết</span>
                       <ArrowRight className="w-3.5 h-3.5 text-stone-950 group-hover/btn:translate-x-1 transition-transform" />
-                    </button>
+                    </a>
 
                     {hasGallery && (
-                      <button
-                        onClick={() => onSelectDestination(dest, 'gallery')}
+                      <a
+                        href={getDestinationHref(dest, 'gallery')}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          onSelectDestination(dest, 'gallery');
+                        }}
                         data-cursor="Xem ảnh"
                         className="interactive-btn px-3 py-2 text-xs font-bold text-white bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-700/60 rounded-xl transition-all cursor-pointer inline-flex items-center gap-1.5 shadow-2xs hover:border-emerald-500"
                         title="Lướt xem ảnh cảnh đẹp"
                       >
                         <Camera className="w-3.5 h-3.5 text-white" />
                         <span>Ảnh</span>
-                      </button>
+                      </a>
                     )}
 
                     {isAdmin && onEditDestination && (
@@ -300,6 +353,22 @@ export const DestinationsCatalog: React.FC<DestinationsCatalogProps> = ({
                   </div>
 
                   <div className="flex items-center gap-1.5">
+                    <a
+                      href={getMapHref(dest.id)}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        if (onOpenMapAtDestination) {
+                          onOpenMapAtDestination(dest.id);
+                        } else {
+                          onSelectDestination(dest, 'location');
+                        }
+                      }}
+                      className="px-2.5 py-1.5 text-xs font-medium text-amber-300 hover:text-amber-200 bg-stone-900/90 hover:bg-emerald-950 border border-emerald-800/70 hover:border-amber-400/50 rounded-lg transition-colors inline-flex items-center gap-1 cursor-pointer shadow-2xs"
+                      title={`Định vị ${dest.name} trên Bản đồ số Phú Thọ`}
+                    >
+                      <MapPin className="w-3.5 h-3.5 text-amber-400" />
+                      <span className="hidden sm:inline font-semibold">Bản đồ</span>
+                    </a>
                     <a
                       href={currentUser ? dest.googleMapsUrl : '#'}
                       onClick={(e) => {
@@ -360,13 +429,17 @@ export const DestinationsCatalog: React.FC<DestinationsCatalogProps> = ({
                 </p>
               </div>
 
-              <button
-                onClick={() => onSelectDestination(showcaseDest, 'gallery')}
+              <a
+                href={getDestinationHref(showcaseDest, 'gallery')}
+                onClick={(e) => {
+                  e.preventDefault();
+                  onSelectDestination(showcaseDest, 'gallery');
+                }}
                 className="interactive-btn px-4 py-2.5 bg-gradient-to-r from-amber-400 via-amber-300 to-amber-400 hover:from-amber-300 hover:to-amber-200 text-stone-950 rounded-xl text-xs font-black self-start sm:self-auto cursor-pointer shadow-lg inline-flex items-center gap-2 transition-all border border-amber-300 shrink-0"
               >
                 <span>Mở thư viện ảnh đầy đủ ({showcaseDest.gallery.length} ảnh)</span>
                 <ArrowRight className="w-4 h-4 text-stone-950" />
-              </button>
+              </a>
             </div>
 
             {/* Destination switcher for the 1-screen showcase */}

@@ -25,20 +25,38 @@ import {
   Upload,
   Layers,
   ArrowRight,
-  Edit3
+  Edit3,
+  BookOpen
 } from 'lucide-react';
 import { Destination, GalleryImage } from '../types';
 import { DestinationMiniMap } from './DestinationMiniMap';
 import { optimizeImageFile } from '../lib/imageUtils';
+import { MAGAZINE_ARTICLES_DATA } from '../data/magazineArticles';
+import { InternalLinkedText } from './InternalLinkedText';
+import {
+  DestinationModalTab,
+  getArticleHref,
+  getCategoryHref,
+  getDestinationHref,
+  getHomeHref,
+  getItineraryHref,
+  getMapHref,
+  getRelatedArticlesForDestination,
+} from '../lib/internalLinks';
 
 interface DestinationDetailModalProps {
   destination: Destination | null;
   allDestinations: Destination[];
-  initialTab?: 'overview' | 'gallery' | 'activities' | 'location';
+  initialTab?: DestinationModalTab;
+  onTabChange?: (tab: DestinationModalTab) => void;
   isFavorite: boolean;
   onToggleFavorite: (id: string) => void;
   onClose: () => void;
   onSelectRelated: (dest: Destination) => void;
+  onSelectCategoryFilter?: (catId: string) => void;
+  onOpenDigitalMap?: (destId: string) => void;
+  onOpenItineraryPlanner?: (dest: Destination) => void;
+  onOpenArticle?: (slug: string) => void;
   onShowToast: (message: string, type?: 'success' | 'info' | 'error') => void;
   isAdmin?: boolean;
   onEditDestination?: (dest: Destination) => void;
@@ -48,16 +66,26 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
   destination,
   allDestinations,
   initialTab = 'overview',
+  onTabChange,
   isFavorite,
   onToggleFavorite,
   onClose,
   onSelectRelated,
+  onSelectCategoryFilter,
+  onOpenDigitalMap,
+  onOpenItineraryPlanner,
+  onOpenArticle,
   onShowToast,
   isAdmin = false,
   onEditDestination,
 }) => {
-  const [activeTab, setActiveTab] = useState<'overview' | 'gallery' | 'activities' | 'location'>('overview');
+  const [activeTab, setActiveTab] = useState<DestinationModalTab>('overview');
   const [copiedLink, setCopiedLink] = useState(false);
+
+  const handleSelectModalTab = (nextTab: DestinationModalTab) => {
+    setActiveTab(nextTab);
+    if (onTabChange) onTabChange(nextTab);
+  };
   const [activeGalleryTag, setActiveGalleryTag] = useState<string>('all');
   const [lightboxImageIndex, setLightboxImageIndex] = useState<number | null>(null);
   const [userPhotos, setUserPhotos] = useState<GalleryImage[]>([]);
@@ -116,10 +144,22 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
     return img.tag === activeGalleryTag;
   });
 
-  // Find related destinations in the remaining 4 places
+  // Prioritize peer destinations (same category first, up to 4 remaining places)
   const relatedDestinations = allDestinations
     .filter((d) => d.id !== destination.id)
-    .slice(0, 3);
+    .sort((a, b) => {
+      const aMatch = a.category === destination.category ? 0 : 1;
+      const bMatch = b.category === destination.category ? 0 : 1;
+      return aMatch - bMatch;
+    })
+    .slice(0, 4);
+
+  // Relevant handbook articles mentioning this destination
+  const relatedArticles = getRelatedArticlesForDestination(
+    destination.id,
+    MAGAZINE_ARTICLES_DATA,
+    3
+  );
 
   const handleShare = async () => {
     const shareUrl = window.location.href;
@@ -320,13 +360,17 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
               <span className="text-stone-200">{destination.district}</span>
 
               {combinedGallery.length > 0 && (
-                <button
-                  onClick={() => setActiveTab('gallery')}
+                <a
+                  href={getDestinationHref(destination, 'gallery')}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    handleSelectModalTab('gallery');
+                  }}
                   className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-stone-900/90 hover:bg-stone-850 text-amber-300 text-[11px] font-bold border border-amber-300/40 transition-colors ml-1 cursor-pointer shadow-xs"
                 >
                   <Camera className="w-3.5 h-3.5" />
                   <span>{combinedGallery.length} ảnh cảnh đẹp</span>
-                </button>
+                </a>
               )}
             </div>
             <h2 className="text-2xl sm:text-3xl font-serif font-black tracking-tight text-white drop-shadow-md">
@@ -340,6 +384,44 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
             {destination.imagePlaceholder.caption}
           </div>
         </div>
+
+        {/* Semantic Internal Breadcrumb Trail */}
+        <nav
+          aria-label="Breadcrumb"
+          className="px-6 py-2 bg-[#070d0b] border-b border-emerald-950/70 flex items-center gap-1.5 text-[11px] text-stone-400 overflow-x-auto whitespace-nowrap shrink-0"
+        >
+          <a
+            href={getHomeHref()}
+            onClick={(e) => {
+              e.preventDefault();
+              if (onSelectCategoryFilter) {
+                onSelectCategoryFilter('all');
+              } else {
+                onClose();
+              }
+            }}
+            className="hover:text-amber-300 transition-colors cursor-pointer"
+          >
+            Trang chủ
+          </a>
+          <ChevronRight className="w-3 h-3 text-stone-600 shrink-0" />
+          <a
+            href={getCategoryHref(destination.category)}
+            onClick={(e) => {
+              e.preventDefault();
+              if (onSelectCategoryFilter) {
+                onSelectCategoryFilter(destination.category);
+              } else {
+                onClose();
+              }
+            }}
+            className="hover:text-amber-300 transition-colors cursor-pointer"
+          >
+            {destination.categoryLabel}
+          </a>
+          <ChevronRight className="w-3 h-3 text-stone-600 shrink-0" />
+          <span className="text-amber-300 font-semibold truncate">{destination.name}</span>
+        </nav>
 
         {/* Streamlined Tab Switcher (Includes Gallery tab) */}
         <div className="flex border-b border-emerald-950/90 px-6 pt-2 bg-[#060a08]/90 overflow-x-auto gap-2 shrink-0">
@@ -355,9 +437,13 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
           ].map((tab) => {
             const Icon = tab.icon;
             return (
-              <button
+              <a
                 key={tab.id}
-                onClick={() => setActiveTab(tab.id as any)}
+                href={getDestinationHref(destination, tab.id as DestinationModalTab)}
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleSelectModalTab(tab.id as DestinationModalTab);
+                }}
                 className={`py-2.5 px-4 text-xs font-bold whitespace-nowrap border-b-2 transition-all cursor-pointer flex items-center gap-1.5 ${
                   activeTab === tab.id
                     ? 'border-amber-400 text-amber-300 bg-[#0e1814] shadow-xs rounded-t-xl'
@@ -366,7 +452,7 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
               >
                 {Icon && <Icon className={`w-3.5 h-3.5 ${activeTab === tab.id ? 'text-amber-400' : 'text-stone-500'}`} />}
                 <span>{tab.label}</span>
-              </button>
+              </a>
             );
           })}
         </div>
@@ -383,7 +469,15 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
                   Giới thiệu chung & Tổng quan
                 </h4>
                 <div className="p-5 bg-[#060a08]/90 rounded-2xl border border-emerald-950 text-stone-200 leading-relaxed text-sm shadow-xs">
-                  {destination.fullDescription}
+                  <InternalLinkedText
+                    text={destination.fullDescription}
+                    destinations={allDestinations}
+                    excludeDestinationId={destination.id}
+                    onSelectDestination={onSelectRelated}
+                    onNavigateToMap={() => onOpenDigitalMap?.(destination.id)}
+                    onNavigateToItinerary={() => onOpenItineraryPlanner?.(destination)}
+                    linkClassName="underline decoration-amber-400/60 underline-offset-2 font-semibold text-amber-300 hover:text-amber-200 transition-colors"
+                  />
                 </div>
               </div>
 
@@ -395,7 +489,15 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
                     Lịch sử và giá trị văn hóa
                   </h4>
                   <div className="p-5 bg-gradient-to-br from-[#191508] via-[#141005] to-[#0e0c03] rounded-2xl border border-amber-500/40 text-amber-100 leading-relaxed text-sm shadow-xs relative overflow-hidden">
-                    {destination.historicalValue}
+                    <InternalLinkedText
+                      text={destination.historicalValue}
+                      destinations={allDestinations}
+                      excludeDestinationId={destination.id}
+                      onSelectDestination={onSelectRelated}
+                      onNavigateToMap={() => onOpenDigitalMap?.(destination.id)}
+                      onNavigateToItinerary={() => onOpenItineraryPlanner?.(destination)}
+                      linkClassName="underline decoration-amber-300/60 underline-offset-2 font-semibold text-amber-300 hover:text-white transition-colors"
+                    />
                   </div>
                 </div>
               )}
@@ -408,13 +510,17 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
                       <Camera className="w-4 h-4 text-amber-400" />
                       Không gian cảnh sắc & Kiến trúc tiêu biểu
                     </h4>
-                    <button
-                      onClick={() => setActiveTab('gallery')}
+                    <a
+                      href={getDestinationHref(destination, 'gallery')}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        handleSelectModalTab('gallery');
+                      }}
                       className="text-xs font-semibold text-white hover:text-amber-300 inline-flex items-center gap-1 cursor-pointer"
                     >
                       <span>Xem toàn bộ {combinedGallery.length} ảnh</span>
                       <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
+                    </a>
                   </div>
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -625,6 +731,45 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
                     </div>
                   </div>
                 </div>
+              </div>
+
+              {/* Cross-Pillar Action Links */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <a
+                  href={getMapHref(destination.id)}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (onOpenDigitalMap) {
+                      onOpenDigitalMap(destination.id);
+                    } else {
+                      handleSelectModalTab('location');
+                    }
+                  }}
+                  className="p-3.5 rounded-xl bg-emerald-950/90 hover:bg-emerald-900 border border-emerald-700/70 hover:border-amber-400/60 text-xs font-bold text-amber-300 flex items-center justify-between transition-all cursor-pointer shadow-xs"
+                >
+                  <span className="flex items-center gap-2">
+                    <MapPin className="w-4 h-4 text-emerald-400" />
+                    <span>Định vị trên Bản đồ số tương tác</span>
+                  </span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </a>
+
+                <a
+                  href={getItineraryHref({ mode: 'ai' })}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (onOpenItineraryPlanner) {
+                      onOpenItineraryPlanner(destination);
+                    }
+                  }}
+                  className="p-3.5 rounded-xl bg-gradient-to-r from-amber-500/20 to-amber-400/15 hover:from-amber-400/30 hover:to-amber-300/25 border border-amber-400/50 text-xs font-bold text-amber-200 flex items-center justify-between transition-all cursor-pointer shadow-xs"
+                >
+                  <span className="flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-amber-400" />
+                    <span>Lập lịch trình AI đến điểm này</span>
+                  </span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </a>
               </div>
             </div>
           )}
@@ -991,7 +1136,24 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
                 <DestinationMiniMap destination={destination} />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+                {onOpenDigitalMap && (
+                  <a
+                    href={getMapHref(destination.id)}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onOpenDigitalMap(destination.id);
+                    }}
+                    className="p-3.5 bg-amber-400 hover:bg-amber-300 text-stone-950 rounded-xl text-xs font-bold transition-colors flex items-center justify-between shadow-xs cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2">
+                      <MapPin className="w-4 h-4" />
+                      Mở trên Bản đồ số
+                    </span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </a>
+                )}
+
                 <a
                   href={destination.googleMapsUrl}
                   target="_blank"
@@ -1000,7 +1162,7 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
                 >
                   <span className="flex items-center gap-2">
                     <ExternalLink className="w-4 h-4" />
-                    Mở chỉ đường trên Google Maps
+                    Chỉ đường Google Maps
                   </span>
                   <span>↗</span>
                 </a>
@@ -1013,7 +1175,7 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
                 >
                   <span className="flex items-center gap-2">
                     <Globe className="w-4 h-4 text-white" />
-                    Khám phá địa hình 3D Earth
+                    Địa hình 3D Earth
                   </span>
                   <span>↗</span>
                 </a>
@@ -1021,24 +1183,64 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
             </div>
           )}
 
-          {/* Related Destinations */}
-          {relatedDestinations.length > 0 && (
-            <div className="pt-4 border-t border-stone-200">
-              <h4 className="text-xs font-bold text-stone-500 uppercase tracking-wider mb-2.5">
-                Các điểm đến khác trong danh sách
+          {/* Related Handbook Articles */}
+          {relatedArticles.length > 0 && onOpenArticle && (
+            <div className="pt-4 border-t border-emerald-950/80">
+              <h4 className="text-xs font-bold text-amber-300 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
+                <BookOpen className="w-3.5 h-3.5 text-amber-400" />
+                <span>Cẩm nang & Kinh nghiệm liên quan</span>
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                {relatedArticles.map((art) => (
+                  <a
+                    key={art.id}
+                    href={getArticleHref(art)}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onOpenArticle(art.slug);
+                    }}
+                    className="p-3 text-left bg-[#060a08]/90 hover:bg-emerald-950/70 rounded-xl border border-emerald-900/70 hover:border-amber-400/50 transition-colors cursor-pointer group flex flex-col justify-between gap-1.5"
+                  >
+                    <div>
+                      <div className="text-[10px] font-bold text-amber-400 uppercase tracking-wider">
+                        {art.categoryLabel}
+                      </div>
+                      <div className="text-xs font-bold text-stone-100 group-hover:text-amber-300 transition-colors mt-0.5 line-clamp-2">
+                        {art.title}
+                      </div>
+                    </div>
+                    <div className="text-[11px] text-stone-400 group-hover:text-amber-300 flex items-center gap-1">
+                      <span>Đọc cẩm nang</span>
+                      <ArrowRight className="w-3 h-3" />
+                    </div>
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Related Destinations */}
+          {relatedDestinations.length > 0 && (
+            <div className="pt-4 border-t border-emerald-950/80">
+              <h4 className="text-xs font-bold text-stone-400 uppercase tracking-wider mb-2.5">
+                Khám phá các điểm đến khác tại Phú Thọ
+              </h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                 {relatedDestinations.map((rel) => (
-                  <button
+                  <a
                     key={rel.id}
-                    onClick={() => onSelectRelated(rel)}
-                    className="p-3 text-left bg-stone-50 hover:bg-stone-100 rounded-xl border border-stone-200 transition-colors cursor-pointer group"
+                    href={getDestinationHref(rel)}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onSelectRelated(rel);
+                    }}
+                    className="p-3 text-left bg-stone-50 hover:bg-stone-100 rounded-xl border border-stone-200 transition-colors cursor-pointer group block"
                   >
                     <div className="text-[10px] text-stone-500">{rel.district}</div>
                     <div className="text-xs font-bold text-stone-900 group-hover:text-amber-600 transition-colors mt-0.5 line-clamp-1">
                       {rel.name}
                     </div>
-                  </button>
+                  </a>
                 ))}
               </div>
             </div>
@@ -1056,13 +1258,17 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
 
         {/* Modal Bottom Bar */}
         <div className="p-4 bg-stone-50 border-t border-stone-200 flex items-center justify-between">
-          <button
-            onClick={() => setActiveTab('gallery')}
+          <a
+            href={getDestinationHref(destination, 'gallery')}
+            onClick={(e) => {
+              e.preventDefault();
+              handleSelectModalTab('gallery');
+            }}
             className="text-xs font-bold text-stone-900 hover:text-amber-600 hover:underline inline-flex items-center gap-1 cursor-pointer"
           >
             <Camera className="w-3.5 h-3.5" />
             <span>Xem bộ sưu tập {combinedGallery.length} góc cảnh đẹp</span>
-          </button>
+          </a>
 
           <button
             onClick={onClose}

@@ -28,10 +28,26 @@ import { TOURISM_PROJECTS_DATA } from '../data/tourismProjects';
 import { MagazineArticle, ArticleCategory, TourismProjectProfile } from '../types/magazine';
 import { Destination } from '../types';
 import { ArticleReaderModal } from './ArticleReaderModal';
+import {
+  GuideMainView,
+  findArticleByKey,
+  getArticleHref,
+  getGuideHref,
+  getHomeHref,
+  getItineraryHref,
+  getMapHref,
+} from '../lib/internalLinks';
 
 interface GuideAndProjectSectionProps {
   destinations?: Destination[];
+  activeMainView?: GuideMainView;
+  onChangeMainView?: (view: GuideMainView) => void;
+  selectedCategory?: ArticleCategory;
+  onChangeCategory?: (cat: ArticleCategory) => void;
+  selectedArticleSlug?: string | null;
+  onSelectArticleSlug?: (slug: string | null) => void;
   onSelectDestination?: (dest: Destination) => void;
+  onOpenMapAtDestination?: (destId?: string) => void;
   onNavigateToTab?: (tab: 'destinations' | 'map' | 'itineraries' | 'guide') => void;
   onShowToast: (message: string, type?: 'success' | 'info' | 'error') => void;
   onTriggerAiPlannerWithPrompt?: (prompt: string, destinationIds?: string[]) => void;
@@ -39,17 +55,51 @@ interface GuideAndProjectSectionProps {
 
 export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
   destinations = [],
+  activeMainView: controlledView,
+  onChangeMainView,
+  selectedCategory: controlledCategory,
+  onChangeCategory,
+  selectedArticleSlug: controlledArticleSlug,
+  onSelectArticleSlug,
   onSelectDestination,
+  onOpenMapAtDestination,
   onNavigateToTab,
   onShowToast,
   onTriggerAiPlannerWithPrompt,
 }) => {
   // Main view switcher: 'articles' or 'projects' or 'bookmarks'
-  const [activeMainView, setActiveMainView] = useState<'articles' | 'projects' | 'bookmarks'>('articles');
-  const [selectedCategory, setSelectedCategory] = useState<ArticleCategory>('all');
+  const [localMainView, setLocalMainView] = useState<GuideMainView>('articles');
+  const [localCategory, setLocalCategory] = useState<ArticleCategory>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [targetAudienceFilter, setTargetAudienceFilter] = useState<string>('all');
-  const [selectedArticle, setSelectedArticle] = useState<MagazineArticle | null>(null);
+  const [localSelectedArticle, setLocalSelectedArticle] = useState<MagazineArticle | null>(null);
+
+  const activeMainView = controlledView !== undefined ? controlledView : localMainView;
+  const selectedCategory = controlledCategory !== undefined ? controlledCategory : localCategory;
+
+  const selectedArticle = useMemo(() => {
+    if (controlledArticleSlug !== undefined) {
+      return controlledArticleSlug
+        ? findArticleByKey(MAGAZINE_ARTICLES_DATA, controlledArticleSlug) || null
+        : null;
+    }
+    return localSelectedArticle;
+  }, [controlledArticleSlug, localSelectedArticle]);
+
+  const setActiveMainView = (v: GuideMainView) => {
+    setLocalMainView(v);
+    if (onChangeMainView) onChangeMainView(v);
+  };
+
+  const setSelectedCategory = (cat: ArticleCategory) => {
+    setLocalCategory(cat);
+    if (onChangeCategory) onChangeCategory(cat);
+  };
+
+  const setSelectedArticle = (art: MagazineArticle | null) => {
+    setLocalSelectedArticle(art);
+    if (onSelectArticleSlug) onSelectArticleSlug(art ? art.slug : null);
+  };
 
   // Bookmarked articles state (stored in localStorage)
   const [bookmarkedIds, setBookmarkedIds] = useState<string[]>(() => {
@@ -255,9 +305,13 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
             2. TOP NAVIGATION BAR (ARTICLES vs PROJECTS vs BOOKMARKS)
         ======================================================== */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-emerald-950/80">
-          <div className="flex items-center gap-1.5 bg-[#060a08]/90 p-1.5 rounded-2xl border border-emerald-900/70 self-start sm:self-auto">
-            <button
-              onClick={() => setActiveMainView('articles')}
+          <div className="flex items-center gap-1.5 bg-[#060a08]/90 p-1.5 rounded-2xl border border-emerald-900/70 self-start sm:self-auto flex-wrap">
+            <a
+              href={getGuideHref('articles')}
+              onClick={(e) => {
+                e.preventDefault();
+                setActiveMainView('articles');
+              }}
               className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 ${
                 activeMainView === 'articles'
                   ? 'bg-gradient-to-r from-emerald-900 via-emerald-850 to-emerald-900 text-amber-300 border border-amber-400/50 shadow-md'
@@ -266,10 +320,14 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
             >
               <BookOpen className="w-4 h-4 text-amber-400" />
               <span>Tạp chí & Cẩm nang ({MAGAZINE_ARTICLES_DATA.length})</span>
-            </button>
+            </a>
 
-            <button
-              onClick={() => setActiveMainView('projects')}
+            <a
+              href={getGuideHref('projects')}
+              onClick={(e) => {
+                e.preventDefault();
+                setActiveMainView('projects');
+              }}
               className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 ${
                 activeMainView === 'projects'
                   ? 'bg-gradient-to-r from-emerald-900 via-emerald-850 to-emerald-900 text-amber-300 border border-amber-400/50 shadow-md'
@@ -278,19 +336,23 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
             >
               <Rocket className="w-4 h-4 text-amber-400" />
               <span>Dự án & Sáng kiến KHKT ({TOURISM_PROJECTS_DATA.length})</span>
-            </button>
+            </a>
 
-            <button
-              onClick={() => setActiveMainView('bookmarks')}
+            <a
+              href={getGuideHref('bookmarks')}
+              onClick={(e) => {
+                e.preventDefault();
+                setActiveMainView('bookmarks');
+              }}
               className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 ${
                 activeMainView === 'bookmarks'
                   ? 'bg-white text-stone-900 shadow-xs'
-                  : 'text-stone-600 hover:text-stone-900'
+                  : 'text-stone-400 hover:text-white'
               }`}
             >
-              <Bookmark className="w-4 h-4 text-emerald-700" />
+              <Bookmark className="w-4 h-4 text-amber-400" />
               <span>Đã lưu ({bookmarkedIds.length})</span>
-            </button>
+            </a>
           </div>
 
           {/* Quick Audience Filter (When in Articles view) */}
@@ -323,9 +385,13 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
                 {ARTICLE_CATEGORIES_CONFIG.map((cat) => {
                   const isSelected = selectedCategory === cat.id;
                   return (
-                    <button
+                    <a
                       key={cat.id}
-                      onClick={() => setSelectedCategory(cat.id as ArticleCategory)}
+                      href={getGuideHref('articles', cat.id as ArticleCategory)}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setSelectedCategory(cat.id as ArticleCategory);
+                      }}
                       className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5 border ${
                         isSelected
                           ? 'bg-emerald-900 text-white border-emerald-900 shadow-xs'
@@ -333,7 +399,7 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
                       }`}
                     >
                       <span>{cat.label}</span>
-                    </button>
+                    </a>
                   );
                 })}
               </div>
@@ -361,7 +427,7 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
                     </div>
                     <button
                       onClick={(e) => toggleBookmark(featuredArticle.id, e)}
-                      className="absolute top-4 right-4 p-2 rounded-full bg-stone-900/60 hover:bg-stone-900 text-white backdrop-blur-xs transition-colors"
+                      className="absolute top-4 right-4 z-10 p-2 rounded-full bg-stone-900/60 hover:bg-stone-900 text-white backdrop-blur-xs transition-colors"
                       title="Lưu bài viết"
                     >
                       <Bookmark className={`w-4 h-4 ${bookmarkedIds.includes(featuredArticle.id) ? 'fill-amber-400 text-amber-400' : ''}`} />
@@ -371,7 +437,17 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
                         {featuredArticle.categoryLabel}
                       </span>
                       <h2 className="text-xl sm:text-2xl font-serif font-bold text-white group-hover:text-amber-200 transition-colors line-clamp-2">
-                        {featuredArticle.title}
+                        <a
+                          href={getArticleHref(featuredArticle)}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            setSelectedArticle(featuredArticle);
+                          }}
+                          className="hover:underline decoration-amber-300/60 underline-offset-4"
+                        >
+                          {featuredArticle.title}
+                        </a>
                       </h2>
                     </div>
                   </div>
@@ -391,10 +467,18 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
                         <span>Cập nhật: {featuredArticle.lastUpdated}</span>
                       </div>
 
-                      <span className="text-stone-900 font-bold flex items-center gap-1 group-hover:text-amber-600 group-hover:translate-x-1 transition-all">
+                      <a
+                        href={getArticleHref(featuredArticle)}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setSelectedArticle(featuredArticle);
+                        }}
+                        className="text-stone-900 font-bold flex items-center gap-1 group-hover:text-amber-600 group-hover:translate-x-1 transition-all"
+                      >
                         <span>Đọc ngay</span>
                         <ArrowRight className="w-3.5 h-3.5" />
-                      </span>
+                      </a>
                     </div>
                   </div>
                 </div>
@@ -420,7 +504,16 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
                           </button>
                         </div>
                         <h3 className="text-sm font-serif font-bold text-stone-900 group-hover:text-amber-600 transition-colors line-clamp-2 leading-snug">
-                          {sideArt.title}
+                          <a
+                            href={getArticleHref(sideArt)}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              setSelectedArticle(sideArt);
+                            }}
+                          >
+                            {sideArt.title}
+                          </a>
                         </h3>
                         <p className="text-xs text-stone-500 line-clamp-2 leading-relaxed">
                           {sideArt.excerpt}
@@ -429,10 +522,18 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
 
                       <div className="flex items-center justify-between pt-3 mt-3 border-t border-stone-100 text-[11px] text-stone-400">
                         <span>{sideArt.readingTimeMinutes} phút đọc</span>
-                        <span className="text-stone-900 font-bold flex items-center gap-1 group-hover:text-amber-600 group-hover:translate-x-1 transition-all">
+                        <a
+                          href={getArticleHref(sideArt)}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            setSelectedArticle(sideArt);
+                          }}
+                          className="text-stone-900 font-bold flex items-center gap-1 group-hover:text-amber-600 group-hover:translate-x-1 transition-all"
+                        >
                           <span>Chi tiết</span>
                           <ArrowRight className="w-3 h-3" />
-                        </span>
+                        </a>
                       </div>
                     </div>
                   ))}
@@ -513,7 +614,16 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
                       <div className="p-5 flex-1 flex flex-col justify-between space-y-3">
                         <div className="space-y-1.5">
                           <h4 className="text-sm font-serif font-bold text-stone-900 group-hover:text-amber-600 transition-colors line-clamp-2 leading-snug">
-                            {art.title}
+                            <a
+                              href={getArticleHref(art)}
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                setSelectedArticle(art);
+                              }}
+                            >
+                              {art.title}
+                            </a>
                           </h4>
                           <p className="text-xs text-stone-500 line-clamp-2 leading-relaxed">
                             {art.excerpt}
@@ -530,10 +640,18 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
                             <span>{art.difficultyLevel}</span>
                           </div>
 
-                          <span className="text-stone-900 font-bold flex items-center gap-1 group-hover:text-amber-600 group-hover:translate-x-1 transition-all">
+                          <a
+                            href={getArticleHref(art)}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              setSelectedArticle(art);
+                            }}
+                            className="text-stone-900 font-bold flex items-center gap-1 group-hover:text-amber-600 group-hover:translate-x-1 transition-all"
+                          >
                             <span>Đọc tiếp</span>
                             <ArrowRight className="w-3 h-3" />
-                          </span>
+                          </a>
                         </div>
                       </div>
                     </article>
@@ -549,7 +667,7 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
         ======================================================== */}
         {activeMainView === 'projects' && (
           <div className="space-y-8">
-            <div className="p-6 bg-gradient-to-r from-amber-50 to-emerald-50 rounded-2xl border border-amber-200/80 space-y-2">
+            <div className="p-6 bg-gradient-to-r from-amber-50 to-emerald-50 rounded-2xl border border-amber-200/80 space-y-3">
               <div className="flex items-center gap-2 text-amber-950 font-bold text-sm">
                 <Rocket className="w-4 h-4 text-amber-700" />
                 <span>Hồ sơ Nghiên cứu KHKT & Sáng kiến Đổi mới Sáng tạo</span>
@@ -557,6 +675,59 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
               <p className="text-xs sm:text-sm text-stone-700 leading-relaxed">
                 Khu vực giới thiệu các đề tài khoa học kỹ thuật, giải pháp chuyển đổi số du lịch và mô hình bảo tồn di sản bền vững được triển khai trên địa bàn tỉnh Phú Thọ. Mọi số liệu và kết quả đều được dẫn nguồn minh bạch, nói không với thành tích ảo.
               </p>
+              <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
+                <a
+                  href={getHomeHref()}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigateToTab?.('destinations');
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-900 hover:text-white text-emerald-900 border border-emerald-200 font-semibold transition-colors"
+                >
+                  Khám phá Điểm đến xác minh
+                </a>
+                <a
+                  href={getMapHref()}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (onOpenMapAtDestination) {
+                      onOpenMapAtDestination();
+                    } else {
+                      onNavigateToTab?.('map');
+                    }
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-900 hover:text-white text-emerald-900 border border-emerald-200 font-semibold transition-colors"
+                >
+                  Mở Bản đồ số GIS
+                </a>
+                <a
+                  href={getItineraryHref({ mode: 'ai' })}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigateToTab?.('itineraries');
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-stone-950 border border-amber-300 font-bold transition-colors"
+                >
+                  Trải nghiệm AI Lịch trình
+                </a>
+                <a
+                  href={getArticleHref('phu-tho-ai-travel-dinh-huong-xay-dung-tro-ly-hanh-trinh-thich-ung')}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    const projArt = findArticleByKey(
+                      MAGAZINE_ARTICLES_DATA,
+                      'phu-tho-ai-travel-dinh-huong-xay-dung-tro-ly-hanh-trinh-thich-ung'
+                    );
+                    if (projArt) {
+                      setActiveMainView('articles');
+                      setSelectedArticle(projArt);
+                    }
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-amber-300 font-semibold transition-colors"
+                >
+                  Đọc bài phân tích KHKT →
+                </a>
+              </div>
             </div>
 
             <div className="space-y-6">
@@ -774,7 +945,16 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
                           {art.categoryLabel}
                         </span>
                         <h4 className="text-sm font-serif font-bold text-stone-900 line-clamp-2 leading-snug">
-                          {art.title}
+                          <a
+                            href={getArticleHref(art)}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              setSelectedArticle(art);
+                            }}
+                          >
+                            {art.title}
+                          </a>
                         </h4>
                         <p className="text-xs text-stone-500 line-clamp-2 leading-relaxed">
                           {art.excerpt}
@@ -783,10 +963,18 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
 
                       <div className="pt-3 border-t border-stone-100 flex items-center justify-between text-[11px] text-stone-400">
                         <span>{art.readingTimeMinutes} phút đọc</span>
-                        <span className="text-stone-900 font-bold flex items-center gap-1 group-hover:text-amber-600 group-hover:translate-x-1 transition-all">
+                        <a
+                          href={getArticleHref(art)}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            setSelectedArticle(art);
+                          }}
+                          className="text-stone-900 font-bold flex items-center gap-1 group-hover:text-amber-600 group-hover:translate-x-1 transition-all"
+                        >
                           <span>Đọc tiếp</span>
                           <ArrowRight className="w-3 h-3" />
-                        </span>
+                        </a>
                       </div>
                     </div>
                   </article>
@@ -811,8 +999,21 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
             setSelectedArticle(null);
             if (onSelectDestination) onSelectDestination(dest);
           }}
-          onNavigateToTab={(tab) => {
+          onOpenMapAtDestination={(destId) => {
             setSelectedArticle(null);
+            if (onOpenMapAtDestination) {
+              onOpenMapAtDestination(destId);
+            } else if (onNavigateToTab) {
+              onNavigateToTab('map');
+            }
+          }}
+          onNavigateToTab={(tab, category) => {
+            setSelectedArticle(null);
+            if (tab === 'guide' && category) {
+              setActiveMainView('articles');
+              setSelectedCategory(category);
+              return;
+            }
             if (onNavigateToTab) onNavigateToTab(tab);
           }}
           onShowToast={onShowToast}

@@ -2,6 +2,12 @@ import React, { useState } from 'react';
 import type { User } from 'firebase/auth';
 import { Bookmark, Menu, X, Compass, MapPin, User as UserIcon, Cloud, LogIn, Shield, ExternalLink, Lock } from 'lucide-react';
 import { AppUISettings } from '../types';
+import {
+  getGuideHref,
+  getHomeHref,
+  getItineraryHref,
+  getMapHref,
+} from '../lib/internalLinks';
 
 export type MainTabType = 'destinations' | 'map' | 'itineraries' | 'guide';
 
@@ -41,11 +47,11 @@ export const Navbar: React.FC<NavbarProps> = ({
   const logoScaleX = (uiSettings?.logoScaleX ?? 100) / 100;
   const logoScaleY = (uiSettings?.logoScaleY ?? 100) / 100;
 
-  const navItems: { id: MainTabType; label: string }[] = [
-    { id: 'destinations', label: destinationsCount ? `Điểm đến (${destinationsCount})` : 'Điểm đến' },
-    { id: 'map', label: 'Bản đồ số' },
-    { id: 'itineraries', label: 'AI Lịch trình' },
-    { id: 'guide', label: 'Cẩm nang & Dự án' },
+  const navItems: { id: MainTabType; label: string; href: string }[] = [
+    { id: 'destinations', label: destinationsCount ? `Điểm đến (${destinationsCount})` : 'Điểm đến', href: getHomeHref() },
+    { id: 'map', label: 'Bản đồ số', href: getMapHref() },
+    { id: 'itineraries', label: 'AI Lịch trình', href: getItineraryHref({ mode: 'ai' }) },
+    { id: 'guide', label: 'Cẩm nang & Dự án', href: getGuideHref('articles') },
   ];
 
   const handleLinkClick = (id: MainTabType) => {
@@ -60,8 +66,12 @@ export const Navbar: React.FC<NavbarProps> = ({
       <div className="h-[2px] bg-gradient-to-r from-emerald-600 via-amber-400 to-emerald-600 w-full" />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-16 py-1.5 flex items-center justify-between gap-3 sm:gap-6">
         {/* Zone 1: Brand Wordmark / Custom Logo */}
-        <button
-          onClick={() => handleLinkClick('destinations')}
+        <a
+          href={getHomeHref()}
+          onClick={(e) => {
+            e.preventDefault();
+            handleLinkClick('destinations');
+          }}
           className="flex items-center text-left group shrink-0 focus-visible:outline-emerald-800 cursor-pointer overflow-visible"
           aria-label={`${brandTitle} - Trang chủ`}
         >
@@ -93,14 +103,18 @@ export const Navbar: React.FC<NavbarProps> = ({
               </span>
             </div>
           )}
-        </button>
+        </a>
 
         {/* Zone 2: Navigation Links */}
-        <nav className="hidden md:flex items-center gap-2 text-sm font-medium">
+        <nav aria-label="Điều hướng chính" className="hidden md:flex items-center gap-2 text-sm font-medium">
           {navItems.map((item) => (
-            <button
+            <a
               key={item.id}
-              onClick={() => handleLinkClick(item.id)}
+              href={item.href}
+              onClick={(e) => {
+                e.preventDefault();
+                handleLinkClick(item.id);
+              }}
               className={`px-3.5 py-1.5 rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer text-xs font-semibold ${
                 activeTab === item.id && currentUser
                   ? 'bg-gradient-to-r from-emerald-900 via-emerald-850 to-emerald-900 text-amber-300 border border-amber-400/40 shadow-xs'
@@ -111,7 +125,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               {!currentUser && item.id !== 'destinations' && (
                 <Lock className="w-3 h-3 inline-block ml-1 text-stone-500" />
               )}
-            </button>
+            </a>
           ))}
 
           {/* NGẮM PHÚ THỌ QUA 360 */}
@@ -244,14 +258,18 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
           )}
 
-          <button
-            onClick={() => handleLinkClick('map')}
+          <a
+            href={getMapHref()}
+            onClick={(e) => {
+              e.preventDefault();
+              handleLinkClick('map');
+            }}
             className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-amber-300 bg-gradient-to-r from-emerald-900 to-emerald-950 border border-emerald-700/80 hover:brightness-110 rounded-lg transition-all whitespace-nowrap shadow-xs cursor-pointer"
           >
             <MapPin className="w-3.5 h-3.5 text-amber-400" />
             <span>Bản đồ</span>
             {!currentUser && <Lock className="w-3 h-3 text-stone-400" />}
-          </button>
+          </a>
 
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -270,9 +288,13 @@ export const Navbar: React.FC<NavbarProps> = ({
             {navItems.map((item) => {
               const isLocked = !currentUser && item.id !== 'destinations';
               return (
-                <button
+                <a
                   key={item.id}
-                  onClick={() => handleLinkClick(item.id)}
+                  href={item.href}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    handleLinkClick(item.id);
+                  }}
                   className={`flex items-center justify-between text-left px-3.5 py-2.5 text-sm font-medium rounded-lg transition-colors ${
                     activeTab === item.id
                       ? 'bg-emerald-900 text-amber-300 font-bold border border-amber-400/40'
@@ -281,7 +303,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 >
                   <span>{item.label}</span>
                   {isLocked && <Lock className="w-3.5 h-3.5 text-stone-500" />}
-                </button>
+                </a>
               );
             })}
 

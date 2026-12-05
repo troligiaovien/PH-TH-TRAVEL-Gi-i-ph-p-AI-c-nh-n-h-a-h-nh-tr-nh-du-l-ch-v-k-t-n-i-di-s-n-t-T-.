@@ -13,6 +13,7 @@ import {
   CheckCircle2
 } from 'lucide-react';
 import { Destination } from '../types';
+import { getDestinationHref } from '../lib/internalLinks';
 
 interface FavoritesDrawerProps {
   isOpen: boolean;
@@ -131,8 +132,10 @@ export const FavoritesDrawer: React.FC<FavoritesDrawerProps> = ({
                   <p className="text-xs text-stone-600 line-clamp-2">{dest.shortDescription}</p>
 
                   <div className="pt-2 border-t border-stone-100 flex items-center justify-between text-xs">
-                    <button
-                      onClick={() => {
+                    <a
+                      href={getDestinationHref(dest)}
+                      onClick={(e) => {
+                        e.preventDefault();
                         onSelectDestination(dest);
                         onClose();
                       }}
@@ -140,7 +143,7 @@ export const FavoritesDrawer: React.FC<FavoritesDrawerProps> = ({
                     >
                       <span>Xem chi tiết</span>
                       <ArrowRight className="w-3 h-3" />
-                    </button>
+                    </a>
 
                     <a
                       href={dest.googleMapsUrl}

@@ -23,8 +23,17 @@ import {
   Compass,
   Lightbulb
 } from 'lucide-react';
-import { MagazineArticle } from '../types/magazine';
+import { ArticleCategory, MagazineArticle } from '../types/magazine';
 import { Destination } from '../types';
+import { InternalLinkedText } from './InternalLinkedText';
+import {
+  getArticleHref,
+  getDestinationHref,
+  getGuideHref,
+  getHomeHref,
+  getItineraryHref,
+  getMapHref,
+} from '../lib/internalLinks';
 
 interface ArticleReaderModalProps {
   article: MagazineArticle | null;
@@ -33,7 +42,11 @@ interface ArticleReaderModalProps {
   onClose: () => void;
   onSelectArticle: (article: MagazineArticle) => void;
   onSelectDestination: (dest: Destination) => void;
-  onNavigateToTab: (tab: 'destinations' | 'map' | 'itineraries' | 'guide') => void;
+  onOpenMapAtDestination?: (destId?: string) => void;
+  onNavigateToTab: (
+    tab: 'destinations' | 'map' | 'itineraries' | 'guide',
+    category?: ArticleCategory
+  ) => void;
   onShowToast: (message: string, type?: 'success' | 'info' | 'error') => void;
   onTriggerAiPlannerWithPrompt?: (prompt: string, destinationIds?: string[]) => void;
 }
@@ -45,6 +58,7 @@ export const ArticleReaderModal: React.FC<ArticleReaderModalProps> = ({
   onClose,
   onSelectArticle,
   onSelectDestination,
+  onOpenMapAtDestination,
   onNavigateToTab,
   onShowToast,
   onTriggerAiPlannerWithPrompt,
@@ -179,20 +193,43 @@ export const ArticleReaderModal: React.FC<ArticleReaderModalProps> = ({
 
       {/* Main Modal Card */}
       <div className="bg-white w-full h-full sm:h-[95vh] sm:max-w-6xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden border border-stone-200">
-        {/* Sticky Top Header Bar with Breadcrumb and Actions */}
+        {/* Sticky Top Header Bar with Semantic Breadcrumb and Actions */}
         <div className="flex items-center justify-between px-4 sm:px-8 py-3.5 border-b border-stone-200 bg-white/95 backdrop-blur-md z-30 shrink-0">
-          <div className="flex items-center gap-2 text-xs text-stone-500 overflow-hidden text-ellipsis whitespace-nowrap">
-            <button
-              onClick={onClose}
+          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 sm:gap-2 text-xs text-stone-500 overflow-hidden text-ellipsis whitespace-nowrap">
+            <a
+              href={getHomeHref()}
+              onClick={(e) => {
+                e.preventDefault();
+                onClose();
+                onNavigateToTab('destinations');
+              }}
+              className="text-stone-500 hover:text-stone-950 font-medium cursor-pointer hidden sm:inline"
+            >
+              Trang chủ
+            </a>
+            <ChevronRight className="w-3.5 h-3.5 text-stone-400 shrink-0 hidden sm:inline" />
+            <a
+              href={getGuideHref('articles')}
+              onClick={(e) => {
+                e.preventDefault();
+                onClose();
+              }}
               className="text-stone-700 hover:text-stone-950 font-semibold cursor-pointer"
             >
               Cẩm nang du lịch
-            </button>
+            </a>
             <ChevronRight className="w-3.5 h-3.5 text-stone-400 shrink-0" />
-            <span className="text-stone-900 font-semibold truncate max-w-[200px] sm:max-w-[400px]">
+            <a
+              href={getGuideHref('articles', article.category)}
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigateToTab('guide', article.category);
+              }}
+              className="text-stone-900 hover:text-amber-700 font-semibold truncate max-w-[180px] sm:max-w-[340px] cursor-pointer"
+            >
               {article.categoryLabel}
-            </span>
-          </div>
+            </a>
+          </nav>
 
           <div className="flex items-center gap-2">
             {/* Bookmark button */}
@@ -329,8 +366,10 @@ export const ArticleReaderModal: React.FC<ArticleReaderModalProps> = ({
                     <p className="text-[11px] text-stone-200 leading-relaxed">
                       Sử dụng trí tuệ nhân tạo để lên kế hoạch theo các gợi ý của bài viết này.
                     </p>
-                    <button
-                      onClick={() => {
+                    <a
+                      href={getItineraryHref({ mode: 'ai' })}
+                      onClick={(e) => {
+                        e.preventDefault();
                         onClose();
                         if (onTriggerAiPlannerWithPrompt) {
                           onTriggerAiPlannerWithPrompt(article.suggestedAiPrompt!, article.relatedDestinationIds);
@@ -342,7 +381,7 @@ export const ArticleReaderModal: React.FC<ArticleReaderModalProps> = ({
                     >
                       <span>Tạo lịch trình AI</span>
                       <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
+                    </a>
                   </div>
                 )}
               </div>
@@ -400,10 +439,34 @@ export const ArticleReaderModal: React.FC<ArticleReaderModalProps> = ({
                       {section.title}
                     </h2>
 
-                    {/* Paragraphs */}
+                    {/* Paragraphs with Contextual Internal Links */}
                     {section.paragraphs && section.paragraphs.map((p, pIdx) => (
                       <p key={pIdx} className="text-sm sm:text-base leading-relaxed text-stone-700">
-                        {p}
+                        <InternalLinkedText
+                          text={p}
+                          destinations={allDestinations}
+                          onSelectDestination={(dest) => {
+                            onClose();
+                            onSelectDestination(dest);
+                          }}
+                          onNavigateToMap={() => {
+                            onClose();
+                            if (onOpenMapAtDestination) {
+                              onOpenMapAtDestination(article.relatedDestinationIds[0]);
+                            } else {
+                              onNavigateToTab('map');
+                            }
+                          }}
+                          onNavigateToItinerary={() => {
+                            onClose();
+                            if (article.suggestedAiPrompt && onTriggerAiPlannerWithPrompt) {
+                              onTriggerAiPlannerWithPrompt(article.suggestedAiPrompt, article.relatedDestinationIds);
+                            } else {
+                              onNavigateToTab('itineraries');
+                            }
+                          }}
+                          linkClassName="underline decoration-amber-600/60 underline-offset-2 font-semibold text-amber-800 hover:text-emerald-900 transition-colors"
+                        />
                       </p>
                     ))}
 
@@ -589,8 +652,10 @@ export const ArticleReaderModal: React.FC<ArticleReaderModalProps> = ({
 
                 <div className="flex flex-wrap items-center gap-3 pt-1">
                   {article.suggestedAiPrompt && (
-                    <button
-                      onClick={() => {
+                    <a
+                      href={getItineraryHref({ mode: 'ai' })}
+                      onClick={(e) => {
+                        e.preventDefault();
                         onClose();
                         if (onTriggerAiPlannerWithPrompt) {
                           onTriggerAiPlannerWithPrompt(article.suggestedAiPrompt!, article.relatedDestinationIds);
@@ -602,19 +667,25 @@ export const ArticleReaderModal: React.FC<ArticleReaderModalProps> = ({
                     >
                       <Sparkles className="w-4 h-4" />
                       <span>Tạo lịch trình từ cẩm nang này</span>
-                    </button>
+                    </a>
                   )}
 
-                  <button
-                    onClick={() => {
+                  <a
+                    href={getMapHref(relatedDests[0]?.id)}
+                    onClick={(e) => {
+                      e.preventDefault();
                       onClose();
-                      onNavigateToTab('map');
+                      if (onOpenMapAtDestination) {
+                        onOpenMapAtDestination(relatedDests[0]?.id);
+                      } else {
+                        onNavigateToTab('map');
+                      }
                     }}
                     className="px-4 py-2.5 bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 border border-white/20 transition-all cursor-pointer"
                   >
                     <MapPin className="w-4 h-4 text-white" />
                     <span>Xem vị trí trên bản đồ số</span>
-                  </button>
+                  </a>
                 </div>
 
                 {/* Related destination chips */}
@@ -622,17 +693,36 @@ export const ArticleReaderModal: React.FC<ArticleReaderModalProps> = ({
                   <div className="pt-3 border-t border-white/10 flex flex-wrap items-center gap-2 text-xs">
                     <span className="text-stone-400">Các điểm đến được nhắc đến:</span>
                     {relatedDests.map((dest) => (
-                      <button
-                        key={dest.id}
-                        onClick={() => {
-                          onClose();
-                          onSelectDestination(dest);
-                        }}
-                        className="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white font-medium inline-flex items-center gap-1 cursor-pointer"
-                      >
-                        <MapPin className="w-3 h-3 text-amber-300" />
-                        <span>{dest.name}</span>
-                      </button>
+                      <div key={dest.id} className="inline-flex items-center rounded-lg overflow-hidden border border-white/15 bg-white/10">
+                        <a
+                          href={getDestinationHref(dest)}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            onClose();
+                            onSelectDestination(dest);
+                          }}
+                          className="px-2.5 py-1 hover:bg-white/15 text-white font-medium inline-flex items-center gap-1 cursor-pointer transition-colors"
+                        >
+                          <MapPin className="w-3 h-3 text-amber-300" />
+                          <span>{dest.name}</span>
+                        </a>
+                        <a
+                          href={getMapHref(dest.id)}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            onClose();
+                            if (onOpenMapAtDestination) {
+                              onOpenMapAtDestination(dest.id);
+                            } else {
+                              onNavigateToTab('map');
+                            }
+                          }}
+                          title={`Định vị ${dest.name} trên Bản đồ số`}
+                          className="px-2 py-1 bg-emerald-900/70 hover:bg-emerald-800 text-amber-300 text-[10px] font-bold border-l border-white/15 transition-colors cursor-pointer"
+                        >
+                          GPS
+                        </a>
+                      </div>
                     ))}
                   </div>
                 )}
@@ -647,10 +737,14 @@ export const ArticleReaderModal: React.FC<ArticleReaderModalProps> = ({
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {relatedArticles.map((rel) => (
-                      <div
+                      <a
                         key={rel.id}
-                        onClick={() => onSelectArticle(rel)}
-                        className="p-4 bg-white rounded-xl border border-stone-200 hover:border-amber-300 hover:shadow-sm transition-all cursor-pointer flex flex-col justify-between"
+                        href={getArticleHref(rel)}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          onSelectArticle(rel);
+                        }}
+                        className="p-4 bg-white rounded-xl border border-stone-200 hover:border-amber-300 hover:shadow-sm transition-all cursor-pointer flex flex-col justify-between block"
                       >
                         <div className="space-y-1">
                           <span className="text-[10px] font-bold text-amber-700 uppercase tracking-wider">
@@ -669,7 +763,7 @@ export const ArticleReaderModal: React.FC<ArticleReaderModalProps> = ({
                             Đọc tiếp <ArrowRight className="w-3 h-3" />
                           </span>
                         </div>
-                      </div>
+                      </a>
                     ))}
                   </div>
                 </div>

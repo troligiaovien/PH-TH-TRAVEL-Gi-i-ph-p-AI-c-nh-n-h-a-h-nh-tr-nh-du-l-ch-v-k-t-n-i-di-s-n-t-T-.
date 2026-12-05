@@ -18,14 +18,28 @@ import {
   Route,
   Sparkles,
   Calendar,
-  AlertCircle
+  AlertCircle,
+  BookOpen,
+  ArrowRight
 } from 'lucide-react';
 import { Destination } from '../types';
 import type { AIItineraryPlan } from '../types/planner';
+import { MAGAZINE_ARTICLES_DATA } from '../data/magazineArticles';
+import {
+  getArticleHref,
+  getDestinationHref,
+  getItineraryHref,
+  getMapHref,
+  getRelatedArticlesForDestination,
+} from '../lib/internalLinks';
 
 interface InteractiveDigitalMapProps {
   destinations: Destination[];
+  focusedDestId?: string;
+  onFocusDestChange?: (destId: string) => void;
   onSelectDestination: (dest: Destination) => void;
+  onOpenArticle?: (slug: string) => void;
+  onOpenItinerary?: (prompt?: string) => void;
   onOpenEarth: () => void;
   aiPlan?: AIItineraryPlan | null;
 }
@@ -56,7 +70,11 @@ type TileLayerKey = keyof typeof TILE_LAYERS;
 
 export const InteractiveDigitalMap: React.FC<InteractiveDigitalMapProps> = ({
   destinations,
+  focusedDestId,
+  onFocusDestChange,
   onSelectDestination,
+  onOpenArticle,
+  onOpenItinerary,
   onOpenEarth,
   aiPlan = null,
 }) => {
@@ -66,13 +84,33 @@ export const InteractiveDigitalMap: React.FC<InteractiveDigitalMapProps> = ({
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
   const routePolylineRef = useRef<L.Polyline | null>(null);
 
-  const [selectedDestId, setSelectedDestId] = useState<string>(destinations[0]?.id || 'den-hung');
+  const [selectedDestId, setSelectedDestId] = useState<string>(
+    focusedDestId || destinations[0]?.id || 'den-hung'
+  );
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [activeTileLayer, setActiveTileLayer] = useState<TileLayerKey>('streets');
   const [showRouteMode, setShowRouteMode] = useState<boolean>(false);
   const [originCity, setOriginCity] = useState<'hanoi' | 'viettri' | 'noibai'>('hanoi');
   const [mapReady, setMapReady] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
+
+  // Sync external focusedDestId from internal links / URL hash
+  useEffect(() => {
+    if (!focusedDestId) return;
+    const matched = destinations.find(
+      (d) => d.id === focusedDestId || d.slug === focusedDestId
+    );
+    if (matched) {
+      setSelectedDestId(matched.id);
+      setShowRouteMode(false);
+      setCategoryFilter('all');
+      if (mapInstanceRef.current && mapReady) {
+        mapInstanceRef.current.flyTo([matched.latitude, matched.longitude], 13, {
+          duration: 0.9,
+        });
+      }
+    }
+  }, [focusedDestId, destinations, mapReady]);
 
   // Fallback to local plan in localStorage if not passed via props
   const [currentAiPlan, setCurrentAiPlan] = useState<AIItineraryPlan | null>(aiPlan);
@@ -411,6 +449,7 @@ export const InteractiveDigitalMap: React.FC<InteractiveDigitalMapProps> = ({
       // Synchronize marker click with parent component
       marker.on('click', () => {
         setSelectedDestId(dest.id);
+        if (onFocusDestChange) onFocusDestChange(dest.id);
         map.flyTo([dest.latitude, dest.longitude], Math.max(map.getZoom(), 12), { duration: 0.8 });
       });
 
@@ -422,8 +461,8 @@ export const InteractiveDigitalMap: React.FC<InteractiveDigitalMapProps> = ({
       });
     });
 
-    // Auto-fit bounds if destinations exist
-    if (bounds.isValid() && filteredDestinations.length > 0) {
+    // Auto-fit bounds if destinations exist (skip overriding focused zoom if deep-linked)
+    if (bounds.isValid() && filteredDestinations.length > 0 && !focusedDestId) {
       map.fitBounds(bounds, { padding: [50, 50], maxZoom: 13 });
     }
   }, [filteredDestinations, selectedDestId, showRouteMode, currentAiPlan, mapReady]);
@@ -431,6 +470,7 @@ export const InteractiveDigitalMap: React.FC<InteractiveDigitalMapProps> = ({
   // Focus on selected destination when changed from sidebar
   const handleSelectFromList = (dest: Destination) => {
     setSelectedDestId(dest.id);
+    if (onFocusDestChange) onFocusDestChange(dest.id);
     if (mapInstanceRef.current) {
       mapInstanceRef.current.flyTo([dest.latitude, dest.longitude], 14, { duration: 1 });
     }
@@ -714,14 +754,35 @@ export const InteractiveDigitalMap: React.FC<InteractiveDigitalMapProps> = ({
                 </div>
               </div>
 
-              {/* Action Buttons */}
+              {/* Action Buttons & Ecosystem Internal Links */}
               <div className="space-y-2 pt-1">
-                <button
-                  onClick={() => onSelectDestination(selectedDestination)}
-                  className="w-full py-2.5 px-4 text-xs font-bold text-stone-950 bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 rounded-xl transition-all shadow-md cursor-pointer border border-amber-300"
+                <a
+                  href={getDestinationHref(selectedDestination)}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onSelectDestination(selectedDestination);
+                  }}
+                  className="w-full py-2.5 px-4 text-xs font-bold text-stone-950 bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 rounded-xl transition-all shadow-md cursor-pointer border border-amber-300 inline-flex items-center justify-center gap-1.5"
                 >
-                  Xem chi tiết điểm đến & cẩm nang
-                </button>
+                  <span>Xem chi tiết điểm đến & bộ sưu tập</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </a>
+
+                {onOpenItinerary && (
+                  <a
+                    href={getItineraryHref({ mode: 'ai' })}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onOpenItinerary(
+                        `Lên lịch trình tham quan ${selectedDestination.name} (${selectedDestination.district}) tối ưu cung đường và ẩm thực Phú Thọ.`
+                      );
+                    }}
+                    className="w-full py-2 px-3 text-xs font-semibold text-amber-300 bg-[#060a08] hover:bg-emerald-950 border border-amber-400/35 rounded-xl transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                    <span>Lập lịch trình AI đến điểm này</span>
+                  </a>
+                )}
 
                 <div className="grid grid-cols-2 gap-2">
                   <a
@@ -744,6 +805,38 @@ export const InteractiveDigitalMap: React.FC<InteractiveDigitalMapProps> = ({
                     <span>3D Earth</span>
                   </a>
                 </div>
+
+                {/* Contextual Handbook Article Links */}
+                {onOpenArticle &&
+                  (() => {
+                    const matchedArticles = getRelatedArticlesForDestination(
+                      selectedDestination.id,
+                      MAGAZINE_ARTICLES_DATA,
+                      2
+                    );
+                    if (matchedArticles.length === 0) return null;
+                    return (
+                      <div className="pt-2.5 mt-2 border-t border-emerald-950/90 space-y-1.5">
+                        <span className="text-[11px] font-bold text-amber-300 flex items-center gap-1">
+                          <BookOpen className="w-3.5 h-3.5" />
+                          Cẩm nang liên quan:
+                        </span>
+                        {matchedArticles.map((art) => (
+                          <a
+                            key={art.id}
+                            href={getArticleHref(art)}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              onOpenArticle(art.slug);
+                            }}
+                            className="block p-2 rounded-xl bg-[#060a08]/90 hover:bg-emerald-950/80 border border-emerald-900/60 hover:border-amber-400/50 text-[11px] text-stone-200 hover:text-amber-300 transition-colors line-clamp-1 cursor-pointer"
+                          >
+                            📖 {art.title}
+                          </a>
+                        ))}
+                      </div>
+                    );
+                  })()}
               </div>
             </div>
 
@@ -824,9 +917,13 @@ export const InteractiveDigitalMap: React.FC<InteractiveDigitalMapProps> = ({
               </span>
               <div className="space-y-1.5">
                 {validDestinations.map((dest) => (
-                  <button
+                  <a
                     key={dest.id}
-                    onClick={() => handleSelectFromList(dest)}
+                    href={getMapHref(dest.id)}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      handleSelectFromList(dest);
+                    }}
                     className={`w-full p-2.5 rounded-xl text-left text-xs font-medium transition-all flex items-center justify-between cursor-pointer ${
                       dest.id === selectedDestId
                         ? 'bg-gradient-to-r from-emerald-900 to-emerald-950 text-amber-300 font-bold border border-amber-400/50 shadow-2xs'
@@ -837,7 +934,7 @@ export const InteractiveDigitalMap: React.FC<InteractiveDigitalMapProps> = ({
                     <span className="text-[10px] text-stone-400 shrink-0 font-mono">
                       {dest.latitude.toFixed(2)}, {dest.longitude.toFixed(2)}
                     </span>
-                  </button>
+                  </a>
                 ))}
               </div>
             </div>

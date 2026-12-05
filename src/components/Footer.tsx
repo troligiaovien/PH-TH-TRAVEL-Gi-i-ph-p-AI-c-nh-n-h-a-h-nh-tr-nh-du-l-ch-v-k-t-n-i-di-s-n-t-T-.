@@ -1,13 +1,39 @@
 import React, { useState } from 'react';
-import { Compass, MapPin, Mail, Phone, ExternalLink, ShieldCheck, Award } from 'lucide-react';
-import { AppUISettings } from '../types';
+import type { User } from 'firebase/auth';
+import { Compass, MapPin, ExternalLink, Award, ArrowRight } from 'lucide-react';
+import { AppUISettings, Destination } from '../types';
+import {
+  GuideMainView,
+  ItineraryPlannerMode,
+  getDestinationHref,
+  getGuideHref,
+  getHomeHref,
+  getItineraryHref,
+  getMapHref,
+} from '../lib/internalLinks';
 
 interface FooterProps {
+  destinations?: Destination[];
+  currentUser?: User | null;
   onNavigateSection: (sectionId: string) => void;
+  onSelectDestination?: (dest: Destination) => void;
+  onOpenMap?: (destId?: string) => void;
+  onOpenItinerary?: (mode?: ItineraryPlannerMode) => void;
+  onOpenGuide?: (view?: GuideMainView) => void;
+  onOpenArticle?: (slug: string) => void;
   uiSettings?: AppUISettings;
 }
 
-export const Footer: React.FC<FooterProps> = ({ onNavigateSection, uiSettings }) => {
+export const Footer: React.FC<FooterProps> = ({
+  destinations = [],
+  currentUser,
+  onNavigateSection,
+  onSelectDestination,
+  onOpenMap,
+  onOpenItinerary,
+  onOpenGuide,
+  uiSettings,
+}) => {
   const [logoFailed, setLogoFailed] = useState(false);
   const brandTitle = uiSettings?.logoText || 'PHÚ THỌ TRAVEL';
   const logoUrl = uiSettings?.logoUrl?.trim();
@@ -21,9 +47,17 @@ export const Footer: React.FC<FooterProps> = ({ onNavigateSection, uiSettings })
     <footer className="bg-stone-950 text-stone-300 border-t border-stone-800 text-xs">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 mb-12">
-          {/* Col 1: Brand & Slogan (Col 5) */}
-          <div className="lg:col-span-5 space-y-4">
-            <div className="flex items-center overflow-visible py-1">
+          {/* Col 1: Brand & Slogan (Col 4) */}
+          <div className="lg:col-span-4 space-y-4">
+            <a
+              href={getHomeHref()}
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigateSection('destinations');
+              }}
+              className="inline-flex items-center overflow-visible py-1 group cursor-pointer"
+              aria-label={`${brandTitle} - Trang chủ`}
+            >
               {logoUrl && !logoFailed ? (
                 <img
                   src={logoUrl}
@@ -37,20 +71,20 @@ export const Footer: React.FC<FooterProps> = ({ onNavigateSection, uiSettings })
                     backfaceVisibility: 'hidden',
                     WebkitBackfaceVisibility: 'hidden',
                   }}
-                  className="w-auto max-w-[320px] sm:max-w-[460px] object-contain"
+                  className="w-auto max-w-[300px] sm:max-w-[380px] object-contain"
                   onError={() => setLogoFailed(true)}
                 />
               ) : (
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-emerald-900 text-amber-300 flex items-center justify-center font-serif text-lg font-bold">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-900 text-amber-300 flex items-center justify-center font-serif text-lg font-bold group-hover:scale-105 transition-transform">
                     PT
                   </div>
-                  <span className="font-serif text-lg font-bold text-white tracking-tight">
+                  <span className="font-serif text-lg font-bold text-white tracking-tight group-hover:text-amber-300 transition-colors">
                     {brandTitle}
                   </span>
                 </div>
               )}
-            </div>
+            </a>
 
             <p className="text-amber-400/90 font-serif italic text-sm">
               “Chạm vào cội nguồn – Khám phá vẻ đẹp Đất Tổ”
@@ -60,39 +94,135 @@ export const Footer: React.FC<FooterProps> = ({ onNavigateSection, uiSettings })
               Nền tảng du lịch số do nhóm học sinh phát triển, cung cấp bản đồ số tương tác, liên kết định vị chuẩn xác, thông tin di sản văn hóa và cẩm nang hành trình cho du khách muôn phương.
             </p>
 
-            <div className="pt-2 flex items-center gap-2 text-stone-400">
+            <div className="pt-1 flex items-center gap-2 text-stone-400">
               <MapPin className="w-4 h-4 text-emerald-500 shrink-0" />
-              <span>Tỉnh Phú Thọ, Việt Nam</span>
+              <a
+                href={getMapHref()}
+                onClick={(e) => {
+                  e.preventDefault();
+                  if (onOpenMap) {
+                    onOpenMap();
+                  } else {
+                    onNavigateSection('map');
+                  }
+                }}
+                className="hover:text-amber-300 transition-colors cursor-pointer"
+              >
+                Tỉnh Phú Thọ, Việt Nam — Mở Bản đồ số
+              </a>
             </div>
           </div>
 
-          {/* Col 2: Navigation Links (Col 3) */}
+          {/* Col 2: Ecosystem Navigation Links (Col 3) */}
           <div className="lg:col-span-3 space-y-3">
             <h4 className="text-xs uppercase font-bold text-white tracking-wider">
               Khám phá nhanh
             </h4>
             <ul className="space-y-2">
-              {[
-                { id: 'destinations', label: '5 Điểm đến tiêu biểu' },
-                { id: 'map', label: 'Bản đồ du lịch số' },
-                { id: 'itineraries', label: 'Lịch trình gợi ý' },
-                { id: 'guide', label: 'Cẩm nang & Dự án học sinh' },
-              ].map((link) => (
-                <li key={link.id}>
-                  <button
-                    onClick={() => onNavigateSection(link.id)}
-                    className="text-stone-400 hover:text-white transition-colors cursor-pointer text-left"
-                  >
-                    {link.label}
-                  </button>
-                </li>
-              ))}
+              <li>
+                <a
+                  href={getHomeHref()}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigateSection('destinations');
+                  }}
+                  className="text-stone-400 hover:text-amber-300 transition-colors cursor-pointer inline-block"
+                >
+                  {destinations.length || 5} Điểm đến tiêu biểu
+                </a>
+              </li>
+              <li>
+                <a
+                  href={getMapHref()}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (onOpenMap) {
+                      onOpenMap();
+                    } else {
+                      onNavigateSection('map');
+                    }
+                  }}
+                  className="text-stone-400 hover:text-amber-300 transition-colors cursor-pointer inline-block"
+                >
+                  Bản đồ du lịch số GPS
+                </a>
+              </li>
+              <li>
+                <a
+                  href={getItineraryHref({ mode: 'ai' })}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (onOpenItinerary) {
+                      onOpenItinerary('ai');
+                    } else {
+                      onNavigateSection('itineraries');
+                    }
+                  }}
+                  className="text-stone-400 hover:text-amber-300 transition-colors cursor-pointer inline-block"
+                >
+                  AI Kiến tạo Lịch trình
+                </a>
+              </li>
+              <li>
+                <a
+                  href={getItineraryHref({ mode: 'curated' })}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (onOpenItinerary) {
+                      onOpenItinerary('curated');
+                    } else {
+                      onNavigateSection('itineraries');
+                    }
+                  }}
+                  className="text-stone-400 hover:text-amber-300 transition-colors cursor-pointer inline-block"
+                >
+                  Lịch trình mẫu gợi ý
+                </a>
+              </li>
+              <li>
+                <a
+                  href={getGuideHref('articles')}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (onOpenGuide) {
+                      onOpenGuide('articles');
+                    } else {
+                      onNavigateSection('guide');
+                    }
+                  }}
+                  className="text-stone-400 hover:text-amber-300 transition-colors cursor-pointer inline-block"
+                >
+                  Cẩm nang du lịch Phú Thọ
+                </a>
+              </li>
+              <li>
+                <a
+                  href={getGuideHref('projects')}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (onOpenGuide) {
+                      onOpenGuide('projects');
+                    } else {
+                      onNavigateSection('guide');
+                    }
+                  }}
+                  className="text-stone-400 hover:text-amber-300 transition-colors cursor-pointer inline-block"
+                >
+                  Dự án & Sáng kiến KHKT
+                </a>
+              </li>
               <li>
                 <a
                   href="https://dulichphutho.com.vn/vi/explore360"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-amber-400 hover:text-amber-300 font-semibold transition-colors flex items-center gap-1.5"
+                  onClick={(e) => {
+                    if (!currentUser) {
+                      e.preventDefault();
+                      onNavigateSection('guide');
+                    }
+                  }}
+                  className="text-amber-400 hover:text-amber-300 font-semibold transition-colors inline-flex items-center gap-1.5"
                 >
                   <Compass className="w-3.5 h-3.5 text-amber-400" />
                   <span>NGẮM PHÚ THỌ QUA 360°</span>
@@ -102,8 +232,36 @@ export const Footer: React.FC<FooterProps> = ({ onNavigateSection, uiSettings })
             </ul>
           </div>
 
-          {/* Col 3: Research Project & Authors (Col 4) */}
-          <div className="lg:col-span-4 space-y-2.5">
+          {/* Col 3: Direct Destination Internal Links (Col 2) */}
+          <div className="lg:col-span-2 space-y-3">
+            <h4 className="text-xs uppercase font-bold text-white tracking-wider">
+              Điểm đến Đất Tổ
+            </h4>
+            <ul className="space-y-2">
+              {destinations.slice(0, 5).map((dest) => (
+                <li key={dest.id}>
+                  <a
+                    href={getDestinationHref(dest)}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      if (onSelectDestination) {
+                        onSelectDestination(dest);
+                      } else {
+                        onNavigateSection('destinations');
+                      }
+                    }}
+                    className="text-stone-400 hover:text-amber-300 transition-colors cursor-pointer block truncate"
+                    title={dest.name}
+                  >
+                    {dest.name}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Col 4: Research Project & Authors (Col 3) */}
+          <div className="lg:col-span-3 space-y-2.5">
             <h4 className="text-xs uppercase font-bold text-amber-400 tracking-wider flex items-center gap-1.5">
               <Award className="w-4 h-4 text-amber-400" />
               <span>PHÚ THỌ TRAVEL</span>
@@ -122,6 +280,23 @@ export const Footer: React.FC<FooterProps> = ({ onNavigateSection, uiSettings })
               </ul>
               <div className="text-white font-medium pt-0.5">
                 Trường: THCS Đội Cấn
+              </div>
+              <div className="pt-1">
+                <a
+                  href={getGuideHref('projects')}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (onOpenGuide) {
+                      onOpenGuide('projects');
+                    } else {
+                      onNavigateSection('guide');
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 text-amber-400 hover:text-amber-300 font-semibold transition-colors cursor-pointer"
+                >
+                  <span>Xem hồ sơ dự án KHKT</span>
+                  <ArrowRight className="w-3 h-3" />
+                </a>
               </div>
             </div>
             <p className="text-stone-400 text-[11px] leading-relaxed pt-1.5 border-t border-stone-800">
@@ -145,3 +320,4 @@ export const Footer: React.FC<FooterProps> = ({ onNavigateSection, uiSettings })
     </footer>
   );
 };
+
