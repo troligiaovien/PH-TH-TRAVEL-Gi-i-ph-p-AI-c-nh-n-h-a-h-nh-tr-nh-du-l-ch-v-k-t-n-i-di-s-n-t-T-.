@@ -72,7 +72,9 @@ export async function generateAIPlan(request: TripRequestForm): Promise<AIItiner
 
     const errorDetail =
       data?.error ||
-      (status === 504 || status === 502
+      (status === 404
+        ? 'Không tìm thấy máy chủ API Gemini AI (HTTP 404). Vui lòng kiểm tra dịch vụ backend đã khởi động đầy đủ chưa hoặc thử lại sau vài giây.'
+        : status === 504 || status === 502
         ? 'Máy chủ AI tạm thời quá tải hoặc phản hồi chậm. Vui lòng thử lại sau vài giây.'
         : `Máy chủ AI trả về lỗi (HTTP ${status || 'Network'}).`);
 
@@ -125,7 +127,9 @@ export async function refineAIPlan(
 
     const errorDetail =
       data?.error ||
-      (status === 504 || status === 502
+      (status === 404
+        ? 'Không tìm thấy máy chủ API Gemini AI (HTTP 404). Vui lòng kiểm tra dịch vụ backend đã khởi động đầy đủ chưa hoặc thử lại sau vài giây.'
+        : status === 504 || status === 502
         ? 'Máy chủ AI tạm thời quá tải hoặc phản hồi chậm. Vui lòng thử lại sau vài giây.'
         : `Không thể điều chỉnh lịch trình lúc này (HTTP ${status || 'Network'}).`);
 

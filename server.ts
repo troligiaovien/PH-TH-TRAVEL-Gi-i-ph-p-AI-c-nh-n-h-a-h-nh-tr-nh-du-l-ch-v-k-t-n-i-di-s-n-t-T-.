@@ -6,8 +6,8 @@ import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import dotenv from 'dotenv';
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getFirestore, doc, getDoc } from 'firebase/firestore';
-import { VERIFIED_LOCATIONS, VERIFIED_ROUTES } from './src/data/plannerKnowledge.js';
-import type { TripRequestForm, AIItineraryPlan, PlannerChatMessage } from './src/types/planner.js';
+import { VERIFIED_LOCATIONS, VERIFIED_ROUTES } from './src/data/plannerKnowledge.ts';
+import type { TripRequestForm, AIItineraryPlan, PlannerChatMessage } from './src/types/planner.ts';
 
 dotenv.config();
 
@@ -801,6 +801,14 @@ TRẢ VỀ DUY NHẤT MỘT ĐỐI TƯỢNG JSON:
       error: error?.message || 'Lỗi xử lý điều chỉnh lịch trình AI',
     });
   }
+});
+
+// Explicit JSON 404 for unknown /api/* routes so they never fall through to SPA HTML
+app.all('/api/*', (req, res) => {
+  res.status(404).json({
+    success: false,
+    error: `Không tìm thấy API endpoint: ${req.method} ${req.originalUrl}`,
+  });
 });
 
 // Vite middleware or Static files serving
