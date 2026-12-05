@@ -19,7 +19,7 @@ import {
   healAndMergeDestinations,
   getCachedDestinations,
   getCachedAnnouncement,
-  subscribeToGeminiConfig
+  clearLegacyGeminiClientStorage
 } from './lib/firebase';
 import { Navbar, MainTabType } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
@@ -147,26 +147,13 @@ export default function App() {
       }
     );
 
-    const unsubGemini = subscribeToGeminiConfig(
-      (cfg) => {
-        if (cfg.apiKeys && cfg.apiKeys.length > 0) {
-          fetch('/api/admin/gemini-keys', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ keys: cfg.apiKeys, rawKeysText: cfg.rawKeysText }),
-          }).catch(() => {});
-        }
-      },
-      (err) => {
-        console.warn('Gemini Config sync notice:', err);
-      }
-    );
+    // Remove any legacy API key entries from browser storage for security
+    clearLegacyGeminiClientStorage();
 
     return () => {
       unsubDests();
       unsubAnn();
       unsubUi();
-      unsubGemini();
     };
   }, []);
 

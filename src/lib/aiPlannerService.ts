@@ -1,5 +1,5 @@
 import { doc, setDoc, getDocs, deleteDoc, collection, query, orderBy } from 'firebase/firestore';
-import { db, getInitialGeminiConfig } from './firebase';
+import { db } from './firebase';
 import type {
   TripRequestForm,
   AIItineraryPlan,
@@ -11,12 +11,87 @@ import { VERIFIED_LOCATIONS, VERIFIED_ROUTES, getRouteLeg } from '../data/planne
 
 const AI_REQUEST_TIMEOUT_MS = 45000;
 
-function sanitizeClientKey(raw: unknown): string {
-  return String(raw || '')
-    .replace(/[\r\u200B-\u200D\uFEFF]/g, '')
-    .trim()
-    .replace(/^['"]+|['"]+$/g, '')
-    .trim();
+export class GeminiClientError extends Error {
+  httpStatus: number;
+  errorCode: string;
+  causeText?: string;
+  actionHint?: string;
+
+  constructor(params: {
+    message: string;
+    httpStatus: number;
+    errorCode: string;
+    causeText?: string;
+    actionHint?: string;
+  }) {
+    super(params.message);
+    this.name = 'GeminiClientError';
+    this.httpStatus = params.httpStatus;
+    this.errorCode = params.errorCode;
+    this.causeText = params.causeText;
+    this.actionHint = params.actionHint;
+  }
+}
+
+function buildStructuredPlannerError(
+  status: number,
+  data: any,
+  fallbackActionLabel: string
+): GeminiClientError {
+  if (data && typeof data === 'object' && data.error) {
+    const parts = [data.error];
+    if (data.cause) parts.push(`Nguyên nhân: ${data.cause}`);
+    if (data.actionHint) parts.push(`Hướng xử lý: ${data.actionHint}`);
+    return new GeminiClientError({
+      message: parts.join(' — '),
+      httpStatus: Number(data.httpStatus) || status || 500,
+      errorCode: String(data.errorCode || `HTTP_${status || 500}`),
+      causeText: data.cause,
+      actionHint: data.actionHint,
+    });
+  }
+
+  switch (status) {
+    case 400:
+      return new GeminiClientError({
+        message: 'Dữ liệu yêu cầu gửi lên không hợp lệ (HTTP 400). Vui lòng kiểm tra lại thông tin hành trình.',
+        httpStatus: 400,
+        errorCode: 'BAD_REQUEST',
+      });
+    case 401:
+    case 403:
+      return new GeminiClientError({
+        message: `API Key Gemini không hợp lệ hoặc không đủ quyền truy cập (HTTP ${status}). Quản trị viên cần kiểm tra cấu hình API Key.`,
+        httpStatus: status,
+        errorCode: 'INVALID_API_KEY',
+      });
+    case 404:
+      return new GeminiClientError({
+        message: 'Không tìm thấy endpoint API hoặc model Gemini yêu cầu (HTTP 404). Vui lòng kiểm tra dịch vụ backend.',
+        httpStatus: 404,
+        errorCode: 'ENDPOINT_NOT_FOUND',
+      });
+    case 429:
+      return new GeminiClientError({
+        message: 'Hệ thống đang chạm ngưỡng giới hạn lượt gọi Gemini AI (HTTP 429). Vui lòng thử lại sau giây lát.',
+        httpStatus: 429,
+        errorCode: 'QUOTA_EXCEEDED',
+      });
+    case 502:
+    case 503:
+    case 504:
+      return new GeminiClientError({
+        message: `Dịch vụ Gemini AI tạm thời gián đoạn hoặc quá thời gian phản hồi (HTTP ${status}). Vui lòng thử lại sau vài giây.`,
+        httpStatus: status,
+        errorCode: 'GEMINI_UNAVAILABLE',
+      });
+    default:
+      return new GeminiClientError({
+        message: `${fallbackActionLabel} (HTTP ${status || 500}). Vui lòng thử lại sau giây lát.`,
+        httpStatus: status || 500,
+        errorCode: 'INTERNAL_SERVER_ERROR',
+      });
+  }
 }
 
 async function postJsonWithTimeout(
@@ -57,40 +132,35 @@ async function postJsonWithTimeout(
  */
 export async function generateAIPlan(request: TripRequestForm): Promise<AIItineraryPlan> {
   try {
-    const config = getInitialGeminiConfig();
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-    const cleanKeys = (config.apiKeys || []).map(sanitizeClientKey).filter((k) => k.length > 10);
-    if (cleanKeys.length > 0) {
-      headers['x-gemini-api-keys'] = cleanKeys.join(',');
-    }
-
-    const { status, ok, data } = await postJsonWithTimeout('/api/planner/generate', request, headers);
+    const { status, ok, data } = await postJsonWithTimeout(
+      '/api/planner/generate',
+      request,
+      { 'Content-Type': 'application/json' }
+    );
 
     if (ok && data?.success && data?.plan) {
       return data.plan;
     }
 
-    const errorDetail =
-      data?.error ||
-      (status === 404
-        ? 'Không tìm thấy máy chủ API Gemini AI (HTTP 404). Vui lòng kiểm tra dịch vụ backend đã khởi động đầy đủ chưa hoặc thử lại sau vài giây.'
-        : status === 504 || status === 502
-        ? 'Máy chủ AI tạm thời quá tải hoặc phản hồi chậm. Vui lòng thử lại sau vài giây.'
-        : `Máy chủ AI trả về lỗi (HTTP ${status || 'Network'}).`);
-
-    // Only fallback to offline generator if browser is truly disconnected from Internet
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      console.warn('Mất kết nối Internet, chuyển sang chế độ dự phòng ngoại tuyến.');
       return generateOfflineSmartPlan(request);
     }
 
-    throw new Error(errorDetail);
+    throw buildStructuredPlannerError(
+      status,
+      data,
+      'Lỗi xử lý tạo lịch trình trên máy chủ AI'
+    );
   } catch (err: any) {
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
       return generateOfflineSmartPlan(request);
     }
     if (err?.message === 'Failed to fetch') {
-      throw new Error('Không thể kết nối tới máy chủ xử lý AI. Vui lòng kiểm tra kết nối mạng hoặc thử tải lại trang.');
+      throw new GeminiClientError({
+        message: 'Không thể kết nối tới máy chủ backend của hệ thống. Vui lòng kiểm tra kết nối mạng hoặc thử tải lại trang.',
+        httpStatus: 503,
+        errorCode: 'BACKEND_UNREACHABLE',
+      });
     }
     throw err;
   }
@@ -105,17 +175,10 @@ export async function refineAIPlan(
   chatHistory: PlannerChatMessage[] = []
 ): Promise<{ updatedPlan: AIItineraryPlan; assistantResponse: string }> {
   try {
-    const config = getInitialGeminiConfig();
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-    const cleanKeys = (config.apiKeys || []).map(sanitizeClientKey).filter((k) => k.length > 10);
-    if (cleanKeys.length > 0) {
-      headers['x-gemini-api-keys'] = cleanKeys.join(',');
-    }
-
     const { status, ok, data } = await postJsonWithTimeout(
       '/api/planner/refine',
       { currentPlan, userMessage, chatHistory },
-      headers
+      { 'Content-Type': 'application/json' }
     );
 
     if (ok && data?.success && data?.updatedPlan) {
@@ -125,25 +188,25 @@ export async function refineAIPlan(
       };
     }
 
-    const errorDetail =
-      data?.error ||
-      (status === 404
-        ? 'Không tìm thấy máy chủ API Gemini AI (HTTP 404). Vui lòng kiểm tra dịch vụ backend đã khởi động đầy đủ chưa hoặc thử lại sau vài giây.'
-        : status === 504 || status === 502
-        ? 'Máy chủ AI tạm thời quá tải hoặc phản hồi chậm. Vui lòng thử lại sau vài giây.'
-        : `Không thể điều chỉnh lịch trình lúc này (HTTP ${status || 'Network'}).`);
-
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
       return refineOfflineSmartPlan(currentPlan, userMessage);
     }
 
-    throw new Error(errorDetail);
+    throw buildStructuredPlannerError(
+      status,
+      data,
+      'Không thể điều chỉnh lịch trình lúc này'
+    );
   } catch (err: any) {
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
       return refineOfflineSmartPlan(currentPlan, userMessage);
     }
     if (err?.message === 'Failed to fetch') {
-      throw new Error('Không thể kết nối tới máy chủ xử lý AI. Vui lòng kiểm tra kết nối mạng hoặc thử lại.');
+      throw new GeminiClientError({
+        message: 'Không thể kết nối tới máy chủ backend của hệ thống. Vui lòng kiểm tra kết nối mạng hoặc thử tải lại trang.',
+        httpStatus: 503,
+        errorCode: 'BACKEND_UNREACHABLE',
+      });
     }
     throw err;
   }

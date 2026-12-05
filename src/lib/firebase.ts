@@ -1775,100 +1775,280 @@ export function subscribeToUISettings(
   );
 }
 
-import type { GeminiConfig } from '../types';
+import type {
+  GeminiConfigStatus,
+  GeminiDiagnosticReport,
+} from '../types';
 
-export const GEMINI_CONFIG_STORAGE_KEY = 'phutho_travel_gemini_keys';
+const LEGACY_GEMINI_STORAGE_KEY = 'phutho_travel_gemini_keys';
 
-export function getInitialGeminiConfig(): GeminiConfig {
+export function clearLegacyGeminiClientStorage(): void {
   try {
-    const cached = localStorage.getItem(GEMINI_CONFIG_STORAGE_KEY);
-    if (cached) {
-      return JSON.parse(cached);
-    }
-  } catch (e) {}
-  return { rawKeysText: '', apiKeys: [] };
+    localStorage.removeItem(LEGACY_GEMINI_STORAGE_KEY);
+    sessionStorage.removeItem(LEGACY_GEMINI_STORAGE_KEY);
+  } catch {}
+}
+
+export function isGoogleAdminTokenAvailable(): boolean {
+  return Boolean(auth.currentUser);
+}
+
+async function getAdminAuthBearerToken(): Promise<string> {
+  const firebaseUser = auth.currentUser;
+  if (!firebaseUser) {
+    throw new Error(
+      'Thao tác này yêu cầu xác thực bằng tài khoản Google Admin chính chủ. Vui lòng đăng nhập lại bằng nút "Đăng nhập bằng Google".'
+    );
+  }
+  return await firebaseUser.getIdToken();
+}
+
+function parseKeysInputLines(rawKeysText: string): string[] {
+  return Array.from(
+    new Set(
+      rawKeysText
+        .split('\n')
+        .map((l) =>
+          l
+            .replace(/[\r\u200B-\u200D\uFEFF]/g, '')
+            .trim()
+            .replace(/^['"]+|['"]+$/g, '')
+            .trim()
+        )
+        .filter((l) => l.length >= 20 && !l.startsWith('#') && !/\s/.test(l))
+    )
+  );
+}
+
+export async function fetchGeminiAdminStatus(): Promise<GeminiConfigStatus> {
+  const token = await getAdminAuthBearerToken();
+  const res = await fetch('/api/admin/gemini-keys/status', {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  const text = await res.text();
+  let data: any = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {}
+
+  if (!res.ok || !data) {
+    throw new Error(
+      data?.error || `Không thể tải trạng thái Gemini API Key (HTTP ${res.status}).`
+    );
+  }
+
+  return {
+    keyCount: Number(data.keyCount) || 0,
+    adminKeyCount: Number(data.adminKeyCount) || 0,
+    hasEnvKey: Boolean(data.hasEnvKey),
+    maskedKeys: Array.isArray(data.maskedKeys) ? data.maskedKeys : [],
+    updatedAt: data.updatedAt,
+    updatedBy: data.updatedBy,
+  };
 }
 
 /**
- * Save Gemini API Keys to Cloud Firestore, local storage, and sync with backend server
+ * Save Gemini API Keys securely to the backend encrypted vault, then store ONLY encrypted ciphertext + masked metadata in Firestore.
+ * Raw keys are NEVER written to localStorage, sessionStorage, or plaintext Firestore docs.
  */
-export async function saveGeminiConfig(rawKeysText: string, adminEmail?: string): Promise<GeminiConfig> {
-  const path = 'system/gemini_config';
-  // Parse lines, strip CR/quotes/invisible chars, and filter out empty or comment lines
-  const lines = rawKeysText
-    .split('\n')
-    .map((l) =>
-      l
-        .replace(/[\r\u200B-\u200D\uFEFF]/g, '')
-        .trim()
-        .replace(/^['"]+|['"]+$/g, '')
-        .trim()
-    )
-    .filter((l) => l.length > 10 && !l.startsWith('#'));
-  const uniqueKeys = Array.from(new Set(lines));
+export async function saveGeminiKeysSecure(
+  rawKeysText: string,
+  mode: 'replace' | 'append' = 'replace'
+): Promise<GeminiConfigStatus> {
+  clearLegacyGeminiClientStorage();
+  const uniqueKeys = parseKeysInputLines(rawKeysText);
+  if (uniqueKeys.length === 0) {
+    throw new Error(
+      'Không tìm thấy Gemini API Key hợp lệ nào. Mỗi API Key phải có ít nhất 20 ký tự và không chứa khoảng trắng.'
+    );
+  }
 
-  const config: GeminiConfig = {
-    rawKeysText,
-    apiKeys: uniqueKeys,
-    updatedAt: new Date().toISOString(),
-    updatedBy: adminEmail || auth.currentUser?.email || 'admin',
-  };
+  const token = await getAdminAuthBearerToken();
+  const res = await fetch('/api/admin/gemini-keys', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ rawKeysText, mode }),
+  });
 
+  const text = await res.text();
+  let data: any = null;
   try {
-    localStorage.setItem(GEMINI_CONFIG_STORAGE_KEY, JSON.stringify(config));
-  } catch (e) {}
+    data = text ? JSON.parse(text) : null;
+  } catch {}
+
+  if (!res.ok || !data?.success) {
+    const detail = data?.cause ? `${data.error} (${data.cause})` : data?.error;
+    throw new Error(detail || `Không thể lưu Gemini API Key lên máy chủ (HTTP ${res.status}).`);
+  }
+
+  // Persist encrypted payload + masked metadata only (wiping any legacy plaintext fields)
+  try {
+    const configRef = doc(db, 'system', 'gemini_config');
+    await setDoc(configRef, {
+      encryptedPayload: data.encryptedPayload || '',
+      keyCount: data.keyCount || 0,
+      adminKeyCount: data.adminKeyCount || 0,
+      maskedKeys: data.maskedKeys || [],
+      updatedAt: data.updatedAt || new Date().toISOString(),
+      updatedBy: data.updatedBy || auth.currentUser?.email || 'admin',
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'system/gemini_config');
+  }
+
+  return {
+    keyCount: Number(data.keyCount) || 0,
+    adminKeyCount: Number(data.adminKeyCount) || 0,
+    hasEnvKey: Boolean(data.hasEnvKey),
+    maskedKeys: Array.isArray(data.maskedKeys) ? data.maskedKeys : [],
+    updatedAt: data.updatedAt,
+    updatedBy: data.updatedBy,
+  };
+}
+
+export async function clearAdminGeminiKeys(): Promise<GeminiConfigStatus> {
+  clearLegacyGeminiClientStorage();
+  const token = await getAdminAuthBearerToken();
+  const res = await fetch('/api/admin/gemini-keys', {
+    method: 'DELETE',
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  const text = await res.text();
+  let data: any = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {}
+
+  if (!res.ok || !data?.success) {
+    throw new Error(data?.error || `Không thể xóa danh sách API Key (HTTP ${res.status}).`);
+  }
 
   try {
     const configRef = doc(db, 'system', 'gemini_config');
-    await setDoc(configRef, config, { merge: true });
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, path);
-  }
-
-  // Also push directly to backend server memory
-  try {
-    const syncRes = await fetch('/api/admin/gemini-keys', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ keys: uniqueKeys, rawKeysText }),
+    await setDoc(configRef, {
+      encryptedPayload: '',
+      keyCount: 0,
+      adminKeyCount: 0,
+      maskedKeys: data.maskedKeys || [],
+      updatedAt: data.updatedAt || new Date().toISOString(),
+      updatedBy: data.updatedBy || auth.currentUser?.email || 'admin',
     });
-    if (!syncRes.ok) {
-      console.warn('Server gemini keys sync returned HTTP', syncRes.status);
-    }
-  } catch (serverErr) {
-    console.warn('Could not sync gemini keys directly to server memory:', serverErr);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'system/gemini_config');
   }
 
-  return config;
+  return {
+    keyCount: Number(data.keyCount) || 0,
+    adminKeyCount: Number(data.adminKeyCount) || 0,
+    hasEnvKey: Boolean(data.hasEnvKey),
+    maskedKeys: Array.isArray(data.maskedKeys) ? data.maskedKeys : [],
+    updatedAt: data.updatedAt,
+    updatedBy: data.updatedBy,
+  };
 }
 
-/**
- * Real-time listener for Gemini API keys
- */
-export function subscribeToGeminiConfig(
-  onUpdate: (config: GeminiConfig) => void,
-  onError?: (err: any) => void
-): Unsubscribe {
-  const configRef = doc(db, 'system', 'gemini_config');
-  return onSnapshot(
-    configRef,
-    (snapshot) => {
-      if (snapshot.exists()) {
-        const data = snapshot.data() as GeminiConfig;
-        try {
-          localStorage.setItem(GEMINI_CONFIG_STORAGE_KEY, JSON.stringify(data));
-        } catch (e) {}
-        onUpdate(data);
-      } else {
-        onUpdate(getInitialGeminiConfig());
-      }
-    },
-    (err) => {
-      handleFirestoreError(err, OperationType.GET, 'system/gemini_config');
-      onUpdate(getInitialGeminiConfig());
-      if (onError) onError(err);
+export async function runGeminiConnectionDiagnostics(
+  rawKeysText?: string
+): Promise<GeminiDiagnosticReport> {
+  const token = await getAdminAuthBearerToken();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 30000);
+
+  try {
+    const trimmed = rawKeysText?.trim() || '';
+    const res = await fetch('/api/admin/gemini-keys/test', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(trimmed ? { rawKeysText: trimmed } : {}),
+      signal: controller.signal,
+    });
+
+    const rawText = await res.text();
+    let data: any = null;
+    try {
+      data = rawText ? JSON.parse(rawText) : null;
+    } catch {}
+
+    if (res.status === 404) {
+      return {
+        success: false,
+        overallStatus: 'backend_error',
+        summary: 'Endpoint nội bộ /api/admin/gemini-keys/test không tồn tại (HTTP 404).',
+        steps: [
+          {
+            id: 'backend',
+            label: '1. Kiểm tra máy chủ Backend Express',
+            status: 'pass',
+            detail: 'Máy chủ có phản hồi nhưng route kiểm tra không tìm thấy.',
+          },
+          {
+            id: 'endpoints',
+            label: '2. Kiểm tra Endpoint API nội bộ',
+            status: 'fail',
+            detail: 'Endpoint /api/admin/gemini-keys/test trả về HTTP 404.',
+          },
+        ],
+        results: [],
+      };
     }
-  );
+
+    if (!res.ok || !data) {
+      const msg = data?.cause
+        ? `${data.error} (${data.cause})`
+        : data?.error || `Máy chủ trả về lỗi HTTP ${res.status}.`;
+      return {
+        success: false,
+        overallStatus: 'backend_error',
+        summary: msg,
+        steps: [
+          {
+            id: 'backend',
+            label: '1. Kiểm tra máy chủ Backend Express',
+            status: res.status >= 500 ? 'fail' : 'warn',
+            detail: msg,
+          },
+        ],
+        results: [],
+      };
+    }
+
+    return data as GeminiDiagnosticReport;
+  } catch (err: any) {
+    const isTimeout = err?.name === 'AbortError';
+    return {
+      success: false,
+      overallStatus: 'backend_error',
+      summary: isTimeout
+        ? 'Quá thời gian chờ phản hồi từ máy chủ kiểm tra (Timeout).'
+        : `Không thể kết nối tới dịch vụ backend: ${err?.message || err}`,
+      steps: [
+        {
+          id: 'backend',
+          label: '1. Kiểm tra máy chủ Backend Express',
+          status: 'fail',
+          detail: isTimeout
+            ? 'Yêu cầu kiểm tra bị quá thời gian chờ.'
+            : 'Không thể thiết lập kết nối tới backend (/api/admin/gemini-keys/test).',
+        },
+      ],
+      results: [],
+    };
+  } finally {
+    clearTimeout(timer);
+  }
 }
+
 
 

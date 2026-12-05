@@ -195,10 +195,57 @@ export interface RegisteredUser {
   emailVerified?: boolean;
 }
 
-export interface GeminiConfig {
-  rawKeysText: string;
-  apiKeys: string[];
+export interface MaskedGeminiKeyInfo {
+  index: number;
+  masked: string;
+  source: 'admin' | 'env';
+}
+
+export interface GeminiConfigStatus {
+  keyCount: number;
+  adminKeyCount: number;
+  hasEnvKey: boolean;
+  maskedKeys: MaskedGeminiKeyInfo[];
   updatedAt?: string;
   updatedBy?: string;
 }
 
+export type GeminiTestKeyStatus =
+  | 'connected'
+  | 'invalid_api_key'
+  | 'quota_exceeded'
+  | 'model_not_found'
+  | 'gemini_unreachable';
+
+export interface GeminiDiagnosticStep {
+  id: 'backend' | 'endpoints' | 'api_key' | 'gemini_live';
+  label: string;
+  status: 'pass' | 'fail' | 'warn';
+  detail: string;
+}
+
+export interface GeminiKeyTestResult {
+  index: number;
+  masked: string;
+  source: 'admin' | 'env' | 'input';
+  status: GeminiTestKeyStatus;
+  httpStatus: number;
+  modelUsed?: string;
+  latencyMs?: number;
+  message: string;
+}
+
+export interface GeminiDiagnosticReport {
+  success: boolean;
+  overallStatus:
+    | 'connected'
+    | 'no_api_key'
+    | 'invalid_api_key'
+    | 'quota_exceeded'
+    | 'model_not_found'
+    | 'gemini_unreachable'
+    | 'backend_error';
+  summary: string;
+  steps: GeminiDiagnosticStep[];
+  results: GeminiKeyTestResult[];
+}

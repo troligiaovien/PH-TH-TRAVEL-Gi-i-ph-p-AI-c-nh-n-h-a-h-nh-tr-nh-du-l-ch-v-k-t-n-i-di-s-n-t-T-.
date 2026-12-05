@@ -37,10 +37,18 @@ import {
   Cpu,
   Zap,
   CheckCheck,
-  AlertCircle
+  AlertCircle,
+  Lock
 } from 'lucide-react';
 import type { User } from 'firebase/auth';
-import { Destination, AppAnnouncement, AppUISettings, RegisteredUser, GeminiConfig } from '../types';
+import {
+  Destination,
+  AppAnnouncement,
+  AppUISettings,
+  RegisteredUser,
+  GeminiConfigStatus,
+  GeminiDiagnosticReport,
+} from '../types';
 import {
   ADMIN_EMAILS,
   isUserAdmin,
@@ -53,9 +61,11 @@ import {
   subscribeToRegisteredUsers,
   fetchRegisteredUsers,
   addOrSyncRegisteredUser,
-  getInitialGeminiConfig,
-  saveGeminiConfig,
-  subscribeToGeminiConfig
+  fetchGeminiAdminStatus,
+  saveGeminiKeysSecure,
+  clearAdminGeminiKeys,
+  runGeminiConnectionDiagnostics,
+  isGoogleAdminTokenAvailable,
 } from '../lib/firebase';
 import { DESTINATIONS_DATA } from '../data/destinations';
 import { BatchPhotoUploadModal } from './BatchPhotoUploadModal';
@@ -267,96 +277,88 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
   const [batchUploadDestId, setBatchUploadDestId] = useState<string | null>(null);
   const [isBatchModalOpen, setIsBatchModalOpen] = useState(false);
 
-  // Gemini API Keys State
-  const [geminiConfig, setGeminiConfig] = useState<GeminiConfig>(() => getInitialGeminiConfig());
-  const [geminiInputText, setGeminiInputText] = useState<string>(() => getInitialGeminiConfig().rawKeysText || '');
+  // Gemini API Keys State (Backend-encrypted vault; plaintext keys never fetched or persisted in browser)
+  const [geminiStatus, setGeminiStatus] = useState<GeminiConfigStatus | null>(null);
+  const [loadingGeminiStatus, setLoadingGeminiStatus] = useState(false);
+  const [geminiStatusError, setGeminiStatusError] = useState<string | null>(null);
+  const [geminiInputText, setGeminiInputText] = useState<string>('');
+  const [geminiSaveMode, setGeminiSaveMode] = useState<'replace' | 'append'>('replace');
   const [savingGemini, setSavingGemini] = useState(false);
+  const [clearingGemini, setClearingGemini] = useState(false);
   const [testingGemini, setTestingGemini] = useState(false);
-  const [geminiTestResults, setGeminiTestResults] = useState<any[] | null>(null);
+  const [geminiDiagnosticReport, setGeminiDiagnosticReport] = useState<GeminiDiagnosticReport | null>(null);
 
-  // Sync Gemini Config from Firestore in real-time
+  const loadGeminiStatus = React.useCallback(async () => {
+    setLoadingGeminiStatus(true);
+    setGeminiStatusError(null);
+    try {
+      const status = await fetchGeminiAdminStatus();
+      setGeminiStatus(status);
+    } catch (err: any) {
+      setGeminiStatusError(err?.message || 'Không thể tải trạng thái API Key từ máy chủ.');
+    } finally {
+      setLoadingGeminiStatus(false);
+    }
+  }, []);
+
   React.useEffect(() => {
     if (!isOpen) return;
-    const unsub = subscribeToGeminiConfig(
-      (cfg) => {
-        setGeminiConfig(cfg);
-        if (cfg.rawKeysText !== undefined && cfg.rawKeysText !== null) {
-          setGeminiInputText(cfg.rawKeysText);
-        }
-      },
-      (err) => {
-        console.warn('Gemini config sync notice:', err);
-      }
-    );
-    return () => unsub();
-  }, [isOpen]);
+    loadGeminiStatus();
+  }, [isOpen, loadGeminiStatus]);
 
   const handleSaveGeminiKeys = async (e: React.FormEvent) => {
     e.preventDefault();
     setSavingGemini(true);
+    setGeminiStatusError(null);
     try {
-      const saved = await saveGeminiConfig(geminiInputText, currentUser?.email || 'admin');
-      setGeminiConfig(saved);
-      onShowToast(`Đã lưu và kích hoạt ${saved.apiKeys.length} Gemini API Key cho toàn hệ thống!`, 'success');
+      const saved = await saveGeminiKeysSecure(geminiInputText, geminiSaveMode);
+      setGeminiStatus(saved);
+      setGeminiInputText(''); // Never keep raw API keys lingering in browser state/UI
+      onShowToast(
+        `Đã mã hóa & lưu an toàn ${saved.adminKeyCount} API Key trên máy chủ (tổng ${saved.keyCount} key sẵn sàng phục vụ)!`,
+        'success'
+      );
     } catch (err: any) {
-      onShowToast(`Lỗi lưu API Key: ${err.message || err}`, 'error');
+      const msg = err?.message || String(err);
+      setGeminiStatusError(msg);
+      onShowToast(`Lỗi lưu API Key: ${msg}`, 'error');
     } finally {
       setSavingGemini(false);
     }
   };
 
+  const handleClearAdminGeminiKeys = async () => {
+    setClearingGemini(true);
+    setGeminiStatusError(null);
+    try {
+      const status = await clearAdminGeminiKeys();
+      setGeminiStatus(status);
+      setGeminiDiagnosticReport(null);
+      onShowToast('Đã xóa danh sách Gemini API Key do Admin nhập khỏi kho lưu trữ.', 'info');
+    } catch (err: any) {
+      onShowToast(`Lỗi xóa API Key: ${err?.message || err}`, 'error');
+    } finally {
+      setClearingGemini(false);
+    }
+  };
+
   const handleTestGeminiKeys = async () => {
     setTestingGemini(true);
-    setGeminiTestResults(null);
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 25000);
+    setGeminiDiagnosticReport(null);
     try {
-      const lines = geminiInputText
-        .split('\n')
-        .map((l) =>
-          l
-            .replace(/[\r\u200B-\u200D\uFEFF]/g, '')
-            .trim()
-            .replace(/^['"]+|['"]+$/g, '')
-            .trim()
-        )
-        .filter((l) => l.length > 10 && !l.startsWith('#'));
-      const uniqueKeys = Array.from(new Set(lines));
-
-      const res = await fetch('/api/admin/gemini-keys/test', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ keys: uniqueKeys }),
-        signal: controller.signal,
-      });
-
-      const rawText = await res.text();
-      let data: any = null;
-      try {
-        data = rawText ? JSON.parse(rawText) : null;
-      } catch {
-        data = null;
-      }
-
-      if (res.ok && data?.success) {
-        if (!Array.isArray(data.results) || data.results.length === 0) {
-          onShowToast('Chưa có Gemini API Key nào để kiểm tra. Hãy dán ít nhất một API Key ở trên.', 'info');
-        } else {
-          setGeminiTestResults(data.results);
-          const activeCount = data.results.filter((r: any) => r.status === 'active').length;
-          onShowToast(`Kiểm tra xong: ${activeCount}/${data.results.length} API Key đang hoạt động tốt!`, 'success');
-        }
+      const report = await runGeminiConnectionDiagnostics(geminiInputText);
+      setGeminiDiagnosticReport(report);
+      if (report.success) {
+        onShowToast(report.summary, 'success');
+      } else if (report.overallStatus === 'no_api_key') {
+        onShowToast(report.summary, 'info');
       } else {
-        onShowToast(`Lỗi kiểm tra: ${data?.error || `HTTP ${res.status}`}`, 'error');
+        onShowToast(report.summary, 'error');
       }
     } catch (err: any) {
-      if (err?.name === 'AbortError') {
-        onShowToast('Kiểm tra kết nối bị quá thời gian chờ. Vui lòng thử lại.', 'error');
-      } else {
-        onShowToast(`Lỗi kết nối kiểm tra: ${err?.message || err}`, 'error');
-      }
+      const msg = err?.message || String(err);
+      onShowToast(`Lỗi kiểm tra kết nối: ${msg}`, 'error');
     } finally {
-      clearTimeout(timer);
       setTestingGemini(false);
     }
   };
@@ -728,8 +730,10 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
             }`}
           >
             <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-            <span>Gemini API Keys ({geminiConfig.apiKeys.length})</span>
-            {geminiConfig.apiKeys.length > 0 && (
+            <span>
+              Gemini API Keys{geminiStatus ? ` (${geminiStatus.keyCount})` : ''}
+            </span>
+            {geminiStatus && geminiStatus.keyCount > 0 && (
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
             )}
           </button>
@@ -1431,7 +1435,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
             </div>
           )}
 
-          {/* TAB 4: CẤU HÌNH GEMINI API KEYS (ĐA KEY & XOAY VÒNG HẾT TOKEN) */}
+          {/* TAB 4: CẤU HÌNH GEMINI API KEYS (MÃ HÓA BẢO MẬT TRÊN BACKEND & CHẨN ĐOÁN KẾT NỐI) */}
           {activeTab === 'gemini_keys' && (
             <div className="space-y-6">
               {/* Header Banner */}
@@ -1439,10 +1443,10 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                 <div className="space-y-1">
                   <h4 className="text-sm font-bold text-stone-900 flex items-center gap-2">
                     <Sparkles className="w-4 h-4 text-amber-600" />
-                    <span>Cấu hình Gemini API Key Cho Toàn Bộ Hệ Thống AI</span>
+                    <span>Cấu hình Gemini API Key Tập Trung (Bảo mật Máy chủ)</span>
                   </h4>
                   <p className="text-xs text-stone-600">
-                    Hệ thống AI Travel Planner và trợ lý du lịch sẽ ưu tiên sử dụng danh sách API Key do bạn cung cấp dưới đây.
+                    Toàn bộ du khách trên website sử dụng chung hệ thống AI qua máy chủ Backend. API Key được mã hóa AES-256-GCM phía backend và không bao giờ lưu công khai trên trình duyệt.
                   </p>
                 </div>
 
@@ -1459,48 +1463,155 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                 </div>
               </div>
 
-              {/* High Performance Mechanism Explanation Banner */}
-              <div className="p-4 bg-emerald-50/80 border border-emerald-200 rounded-xl space-y-2">
-                <div className="flex items-center gap-2 text-emerald-950 font-bold text-xs uppercase tracking-wide">
-                  <Zap className="w-4 h-4 text-amber-500 fill-amber-400" />
-                  <span>Cơ chế Xoay vòng Token Tự động (Failover High Performance)</span>
+              {/* Google Admin Token Warning (if signed in via local email fallback without Firebase Google token) */}
+              {!isGoogleAdminTokenAvailable() && (
+                <div className="p-4 bg-amber-50 border border-amber-300 rounded-xl flex items-start gap-3 text-xs text-amber-950">
+                  <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                  <div className="space-y-1">
+                    <div className="font-bold">Yêu cầu xác thực Google Admin cho quản lý API Key</div>
+                    <p className="text-amber-900/90">
+                      Phiên hiện tại không có chứng thực Google Auth. Để lưu, cập nhật hoặc kiểm tra kết nối Gemini API Key trên máy chủ bảo mật, vui lòng đăng xuất và nhấn <strong>"Đăng nhập bằng Google"</strong> bằng tài khoản Admin.
+                    </p>
+                  </div>
                 </div>
-                <div className="text-xs text-emerald-900/90 leading-relaxed space-y-1">
-                  <p>
-                    • <strong>Cho phép nhiều API Key:</strong> Nhập nhiều key, mỗi key trên 1 dòng riêng biệt.
-                  </p>
-                  <p>
-                    • <strong>Tự động chuyển key khi hết Token/Quota:</strong> Nếu một API Key chạm ngưỡng giới hạn (HTTP 429 / Resource Exhausted), hệ thống sẽ ngay lập tức tự động đảo sang API Key tiếp theo trong tích tắc mà không làm gián đoạn trải nghiệm của khách du lịch.
-                  </p>
-                  <p>
-                    • <strong>Ghi nhớ Key hoạt động:</strong> Hệ thống tự động lưu giữ vị trí key hoạt động tốt nhất để phục vụ các yêu cầu tiếp theo với tốc độ phản hồi nhanh nhất.
-                  </p>
+              )}
+
+              {/* Current Backend Configuration Status Card (Masked Only) */}
+              <div className="p-4 bg-white border border-stone-200 rounded-2xl shadow-2xs space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs font-bold text-stone-900">
+                    <Lock className="w-4 h-4 text-emerald-700" />
+                    <span>Trạng thái kho lưu trữ API Key hiện tại trên máy chủ</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={loadGeminiStatus}
+                      disabled={loadingGeminiStatus}
+                      className="px-2.5 py-1 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-lg text-[11px] font-semibold flex items-center gap-1 cursor-pointer transition-colors disabled:opacity-50"
+                    >
+                      <RefreshCw className={`w-3 h-3 ${loadingGeminiStatus ? 'animate-spin' : ''}`} />
+                      <span>Làm mới trạng thái</span>
+                    </button>
+                    {geminiStatus && geminiStatus.adminKeyCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={handleClearAdminGeminiKeys}
+                        disabled={clearingGemini}
+                        className="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg text-[11px] font-semibold flex items-center gap-1 cursor-pointer transition-colors disabled:opacity-50"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                        <span>{clearingGemini ? 'Đang xóa...' : 'Xóa Key đã lưu'}</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
+
+                {geminiStatusError && (
+                  <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-900">
+                    {geminiStatusError}
+                  </div>
+                )}
+
+                {geminiStatus ? (
+                  <div className="space-y-2.5">
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span
+                        className={`px-2.5 py-1 rounded-full font-bold text-[11px] ${
+                          geminiStatus.keyCount > 0
+                            ? 'bg-emerald-100 text-emerald-900 border border-emerald-300'
+                            : 'bg-rose-100 text-rose-900 border border-rose-300'
+                        }`}
+                      >
+                        {geminiStatus.keyCount > 0
+                          ? `Đã cấu hình ${geminiStatus.keyCount} API Key (Sẵn sàng)`
+                          : 'Chưa cấu hình Gemini API Key'}
+                      </span>
+                      {geminiStatus.updatedAt && (
+                        <span className="text-[11px] text-stone-500 font-mono flex items-center gap-1">
+                          <Clock className="w-3.5 h-3.5 text-stone-400" />
+                          Cập nhật: {formatVietnamDateTime(geminiStatus.updatedAt)}
+                          {geminiStatus.updatedBy ? ` (${geminiStatus.updatedBy})` : ''}
+                        </span>
+                      )}
+                    </div>
+
+                    {geminiStatus.maskedKeys.length > 0 && (
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        {geminiStatus.maskedKeys.map((k) => (
+                          <div
+                            key={`${k.index}-${k.masked}`}
+                            className="px-2.5 py-1.5 bg-stone-50 border border-stone-200 rounded-lg text-[11px] font-mono text-stone-800 flex items-center gap-1.5"
+                          >
+                            <span className="font-bold text-stone-500">#{k.index}</span>
+                            <span className="font-semibold text-stone-900">{k.masked}</span>
+                            <span
+                              className={`text-[10px] px-1.5 py-0.2 rounded font-sans font-semibold ${
+                                k.source === 'admin'
+                                  ? 'bg-amber-100 text-amber-900'
+                                  : 'bg-emerald-100 text-emerald-900'
+                              }`}
+                            >
+                              {k.source === 'admin' ? 'Admin' : 'Hệ thống'}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <p className="text-[11px] text-stone-500">
+                      Vì lý do bảo mật, mã Key đầy đủ không được hiển thị lại sau khi lưu.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="text-xs text-stone-500">
+                    {loadingGeminiStatus ? 'Đang kiểm tra trạng thái cấu hình từ máy chủ...' : 'Chưa có thông tin cấu hình.'}
+                  </div>
+                )}
               </div>
 
               {/* Form Input Section */}
               <form onSubmit={handleSaveGeminiKeys} className="space-y-4">
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <label className="text-xs font-bold text-stone-900 flex items-center gap-1.5">
                       <Key className="w-3.5 h-3.5 text-amber-600" />
-                      <span>Danh sách Gemini API Key (Mỗi key một dòng):</span>
+                      <span>Nhập hoặc cập nhật Gemini API Key mới (Mỗi key một dòng):</span>
                     </label>
-                    <span className="text-[11px] font-mono text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 font-semibold">
-                      {geminiInputText.split('\n').filter((l) => l.trim().length > 10).length} API Key hợp lệ
-                    </span>
+                    <div className="flex items-center gap-2 text-[11px]">
+                      <label className="flex items-center gap-1 cursor-pointer text-stone-700 font-medium">
+                        <input
+                          type="radio"
+                          name="geminiSaveMode"
+                          checked={geminiSaveMode === 'replace'}
+                          onChange={() => setGeminiSaveMode('replace')}
+                        />
+                        <span>Thay thế danh sách</span>
+                      </label>
+                      <label className="flex items-center gap-1 cursor-pointer text-stone-700 font-medium">
+                        <input
+                          type="radio"
+                          name="geminiSaveMode"
+                          checked={geminiSaveMode === 'append'}
+                          onChange={() => setGeminiSaveMode('append')}
+                        />
+                        <span>Thêm vào danh sách</span>
+                      </label>
+                      <span className="font-mono text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 font-semibold">
+                        {geminiInputText.split('\n').filter((l) => l.trim().length >= 20).length} key hợp lệ vừa dán
+                      </span>
+                    </div>
                   </div>
 
                   <textarea
-                    rows={6}
+                    rows={4}
                     value={geminiInputText}
                     onChange={(e) => setGeminiInputText(e.target.value)}
-                    placeholder="Dán các API Key của bạn vào đây, mỗi key một dòng:&#10;AIzaSyD-1234567890abcdefghijklmnopqrstuv&#10;AIzaSyB-9876543210zyxwvutsrqponmlkjihgfed&#10;AIzaSyC-1122334455aabbccddeeffgghhiijjkk"
+                    placeholder="Dán API Key mới tại đây nếu muốn thêm hoặc thay thế (để trống nếu bạn chỉ muốn nhấn Kiểm tra kết nối với các key đã lưu)..."
                     className="w-full text-xs p-3.5 bg-stone-900 text-amber-300 font-mono rounded-xl border border-stone-700 focus:outline-hidden focus:ring-2 focus:ring-amber-400 leading-relaxed selection:bg-amber-400 selection:text-stone-950"
                   />
                   <div className="flex items-center justify-between text-[11px] text-stone-500">
-                    <span>Hỗ trợ cả API key cá nhân và Google Cloud Enterprise API Keys.</span>
-                    <span>Tự động loại bỏ khoảng trắng và dòng trống khi lưu.</span>
+                    <span>Khi nhấn Lưu, nội dung ô nhập sẽ tự động được xóa sạch khỏi giao diện để bảo mật.</span>
+                    <span>Hỗ trợ xoay vòng tự động nhiều Key khi chạm giới hạn.</span>
                   </div>
                 </div>
 
@@ -1508,11 +1619,11 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                 <div className="flex flex-wrap items-center gap-3 pt-1">
                   <button
                     type="submit"
-                    disabled={savingGemini}
+                    disabled={savingGemini || !geminiInputText.trim()}
                     className="px-5 py-2.5 bg-gradient-to-r from-emerald-900 to-emerald-950 hover:from-emerald-800 hover:to-emerald-900 text-white text-xs font-bold rounded-xl flex items-center gap-2 shadow-xs cursor-pointer transition-all disabled:opacity-50"
                   >
                     <Check className="w-4 h-4 text-amber-300" />
-                    <span>{savingGemini ? 'Đang lưu lên hệ thống...' : 'Lưu và Kích hoạt Toàn Hệ Thống'}</span>
+                    <span>{savingGemini ? 'Đang mã hóa & lưu...' : 'Lưu và Kích hoạt Toàn Hệ Thống'}</span>
                   </button>
 
                   <button
@@ -1522,65 +1633,127 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                     className="px-4 py-2.5 bg-amber-400 hover:bg-amber-300 text-stone-950 text-xs font-bold rounded-xl flex items-center gap-2 shadow-xs cursor-pointer transition-all disabled:opacity-50"
                   >
                     <Zap className={`w-4 h-4 text-stone-950 ${testingGemini ? 'animate-spin' : ''}`} />
-                    <span>{testingGemini ? 'Đang kiểm tra kết nối...' : 'Kiểm tra kết nối các API Key'}</span>
+                    <span>{testingGemini ? 'Đang chạy chẩn đoán kết nối...' : 'KIỂM TRA KẾT NỐI'}</span>
                   </button>
-
-                  {geminiConfig.updatedAt && (
-                    <span className="text-[11px] text-stone-500 ml-auto flex items-center gap-1 font-mono">
-                      <Clock className="w-3.5 h-3.5 text-stone-400" />
-                      <span>Cập nhật gần nhất: {formatVietnamDateTime(geminiConfig.updatedAt)}</span>
-                    </span>
-                  )}
                 </div>
               </form>
 
-              {/* Testing Results Inspection Panel */}
-              {geminiTestResults && (
-                <div className="p-4 bg-stone-50 border border-stone-200 rounded-xl space-y-3 animate-in fade-in">
-                  <div className="flex items-center justify-between text-xs font-bold text-stone-900">
-                    <span className="flex items-center gap-1.5">
-                      <CheckCheck className="w-4 h-4 text-emerald-700" />
-                      <span>Kết quả kiểm định thực tế từ máy chủ Gemini:</span>
-                    </span>
-                    <span className="text-[11px] font-mono text-stone-500">
-                      Tổng số: {geminiTestResults.length} key
+              {/* Smart 4-Step Connection Diagnostic Report */}
+              {geminiDiagnosticReport && (
+                <div className="p-4 bg-stone-50 border border-stone-200 rounded-2xl space-y-4 animate-in fade-in">
+                  <div
+                    className={`p-3 rounded-xl border text-xs font-bold flex items-center justify-between gap-2 ${
+                      geminiDiagnosticReport.success
+                        ? 'bg-emerald-100/80 border-emerald-300 text-emerald-950'
+                        : geminiDiagnosticReport.overallStatus === 'no_api_key'
+                        ? 'bg-amber-100/80 border-amber-300 text-amber-950'
+                        : 'bg-rose-100/80 border-rose-300 text-rose-950'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      {geminiDiagnosticReport.success ? (
+                        <CheckCheck className="w-4 h-4 text-emerald-700 shrink-0" />
+                      ) : (
+                        <AlertCircle className="w-4 h-4 text-rose-700 shrink-0" />
+                      )}
+                      <span>{geminiDiagnosticReport.summary}</span>
+                    </div>
+                    <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-white/80 shrink-0">
+                      {geminiDiagnosticReport.overallStatus}
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {geminiTestResults.map((r, i) => (
-                      <div
-                        key={i}
-                        className={`p-3 rounded-lg border text-xs flex items-center justify-between ${
-                          r.status === 'active'
-                            ? 'bg-emerald-50/80 border-emerald-300 text-emerald-950'
-                            : r.status === 'exhausted'
-                            ? 'bg-amber-50/80 border-amber-300 text-amber-950'
-                            : 'bg-rose-50/80 border-rose-300 text-rose-950'
-                        }`}
-                      >
-                        <div className="space-y-0.5">
-                          <div className="font-mono font-bold flex items-center gap-1.5">
-                            <span className="px-1.5 py-0.2 bg-white/80 rounded text-[10px]">Key #{r.index}</span>
-                            <span>{r.masked}</span>
-                          </div>
-                          <div className="text-[11px] text-stone-600">{r.message}</div>
-                        </div>
-
-                        <span
-                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase shrink-0 ${
-                            r.status === 'active'
-                              ? 'bg-emerald-600 text-white'
-                              : r.status === 'exhausted'
-                              ? 'bg-amber-500 text-stone-950'
-                              : 'bg-rose-600 text-white'
-                          }`}
-                        >
-                          {r.status === 'active' ? 'Hoạt động tốt' : r.status === 'exhausted' ? 'Hết token' : 'Lỗi'}
-                        </span>
+                  {/* 4-Step Verification Checklist */}
+                  {geminiDiagnosticReport.steps.length > 0 && (
+                    <div className="space-y-2">
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-stone-500">
+                        Quy trình kiểm tra kết nối 4 bước
                       </div>
-                    ))}
-                  </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {geminiDiagnosticReport.steps.map((step) => (
+                          <div
+                            key={step.id}
+                            className={`p-2.5 rounded-xl border text-xs flex items-start gap-2 ${
+                              step.status === 'pass'
+                                ? 'bg-white border-emerald-200 text-stone-800'
+                                : step.status === 'warn'
+                                ? 'bg-amber-50 border-amber-200 text-amber-950'
+                                : 'bg-rose-50 border-rose-200 text-rose-950'
+                            }`}
+                          >
+                            {step.status === 'pass' ? (
+                              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                            ) : (
+                              <AlertCircle
+                                className={`w-4 h-4 shrink-0 mt-0.5 ${
+                                  step.status === 'warn' ? 'text-amber-600' : 'text-rose-600'
+                                }`}
+                              />
+                            )}
+                            <div className="space-y-0.5">
+                              <div className="font-bold">{step.label}</div>
+                              <div className="text-[11px] text-stone-600 leading-relaxed">{step.detail}</div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Per-Key Live Results */}
+                  {geminiDiagnosticReport.results.length > 0 && (
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-stone-500">
+                        <span>Kết quả yêu cầu thử nghiệm trực tiếp từng API Key</span>
+                        <span className="font-mono">Tổng: {geminiDiagnosticReport.results.length} key</span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {geminiDiagnosticReport.results.map((r, i) => (
+                          <div
+                            key={i}
+                            className={`p-3 rounded-xl border text-xs flex items-center justify-between gap-2 ${
+                              r.status === 'connected'
+                                ? 'bg-emerald-50/80 border-emerald-300 text-emerald-950'
+                                : r.status === 'quota_exceeded'
+                                ? 'bg-amber-50/80 border-amber-300 text-amber-950'
+                                : 'bg-rose-50/80 border-rose-300 text-rose-950'
+                            }`}
+                          >
+                            <div className="space-y-0.5 min-w-0">
+                              <div className="font-mono font-bold flex flex-wrap items-center gap-1.5">
+                                <span className="px-1.5 py-0.2 bg-white/80 rounded text-[10px]">Key #{r.index}</span>
+                                <span>{r.masked}</span>
+                                {r.latencyMs ? (
+                                  <span className="text-[10px] text-stone-500">{r.latencyMs}ms</span>
+                                ) : null}
+                              </div>
+                              <div className="text-[11px] text-stone-700">{r.message}</div>
+                            </div>
+
+                            <span
+                              className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase shrink-0 ${
+                                r.status === 'connected'
+                                  ? 'bg-emerald-600 text-white'
+                                  : r.status === 'quota_exceeded'
+                                  ? 'bg-amber-500 text-stone-950'
+                                  : 'bg-rose-600 text-white'
+                              }`}
+                            >
+                              {r.status === 'connected'
+                                ? 'Thành công'
+                                : r.status === 'quota_exceeded'
+                                ? 'Hết hạn mức'
+                                : r.status === 'invalid_api_key'
+                                ? 'Key lỗi'
+                                : r.status === 'model_not_found'
+                                ? 'Lỗi 404 Model'
+                                : `HTTP ${r.httpStatus}`}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
