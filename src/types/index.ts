@@ -202,10 +202,13 @@ export interface MaskedGeminiKeyInfo {
 }
 
 export interface GeminiConfigStatus {
+  configured?: boolean;
   keyCount: number;
   adminKeyCount: number;
   hasEnvKey: boolean;
   maskedKeys: MaskedGeminiKeyInfo[];
+  primaryModel?: string;
+  fallbackModel?: string;
   updatedAt?: string;
   updatedBy?: string;
 }

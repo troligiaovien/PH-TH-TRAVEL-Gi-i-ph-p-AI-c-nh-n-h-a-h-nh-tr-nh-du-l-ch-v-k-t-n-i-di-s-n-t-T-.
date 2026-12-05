@@ -281,6 +281,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
   const [geminiStatus, setGeminiStatus] = useState<GeminiConfigStatus | null>(null);
   const [loadingGeminiStatus, setLoadingGeminiStatus] = useState(false);
   const [geminiStatusError, setGeminiStatusError] = useState<string | null>(null);
+  const [geminiSaveError, setGeminiSaveError] = useState<string | null>(null);
   const [geminiInputText, setGeminiInputText] = useState<string>('');
   const [geminiSaveMode, setGeminiSaveMode] = useState<'replace' | 'append'>('replace');
   const [savingGemini, setSavingGemini] = useState(false);
@@ -309,18 +310,27 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
   const handleSaveGeminiKeys = async (e: React.FormEvent) => {
     e.preventDefault();
     setSavingGemini(true);
-    setGeminiStatusError(null);
+    setGeminiSaveError(null);
+    const usePutUpdate =
+      Boolean(geminiStatus && geminiStatus.adminKeyCount > 0 && geminiSaveMode === 'replace');
     try {
-      const saved = await saveGeminiKeysSecure(geminiInputText, geminiSaveMode);
+      const saved = await saveGeminiKeysSecure(
+        geminiInputText,
+        geminiSaveMode,
+        usePutUpdate ? 'PUT' : 'POST'
+      );
       setGeminiStatus(saved);
+      setGeminiStatusError(null);
       setGeminiInputText(''); // Never keep raw API keys lingering in browser state/UI
       onShowToast(
-        `Đã mã hóa & lưu an toàn ${saved.adminKeyCount} API Key trên máy chủ (tổng ${saved.keyCount} key sẵn sàng phục vụ)!`,
+        usePutUpdate
+          ? `Đã cập nhật và mã hóa ${saved.adminKeyCount} API Key mới trên máy chủ (tổng ${saved.keyCount} key sẵn sàng)!`
+          : `Đã lưu và mã hóa ${saved.adminKeyCount} API Key trên máy chủ (tổng ${saved.keyCount} key sẵn sàng)!`,
         'success'
       );
     } catch (err: any) {
       const msg = err?.message || String(err);
-      setGeminiStatusError(msg);
+      setGeminiSaveError(msg);
       onShowToast(`Lỗi lưu API Key: ${msg}`, 'error');
     } finally {
       setSavingGemini(false);
@@ -1527,6 +1537,11 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                           ? `Đã cấu hình ${geminiStatus.keyCount} API Key (Sẵn sàng)`
                           : 'Chưa cấu hình Gemini API Key'}
                       </span>
+                      {geminiStatus.primaryModel && (
+                        <span className="px-2 py-0.5 rounded-md bg-stone-100 border border-stone-200 text-[11px] font-mono text-stone-700">
+                          Model: {geminiStatus.primaryModel}
+                        </span>
+                      )}
                       {geminiStatus.updatedAt && (
                         <span className="text-[11px] text-stone-500 font-mono flex items-center gap-1">
                           <Clock className="w-3.5 h-3.5 text-stone-400" />
@@ -1615,6 +1630,12 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                   </div>
                 </div>
 
+                {geminiSaveError && (
+                  <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-900">
+                    {geminiSaveError}
+                  </div>
+                )}
+
                 {/* Action Buttons */}
                 <div className="flex flex-wrap items-center gap-3 pt-1">
                   <button
@@ -1623,7 +1644,13 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                     className="px-5 py-2.5 bg-gradient-to-r from-emerald-900 to-emerald-950 hover:from-emerald-800 hover:to-emerald-900 text-white text-xs font-bold rounded-xl flex items-center gap-2 shadow-xs cursor-pointer transition-all disabled:opacity-50"
                   >
                     <Check className="w-4 h-4 text-amber-300" />
-                    <span>{savingGemini ? 'Đang mã hóa & lưu...' : 'Lưu và Kích hoạt Toàn Hệ Thống'}</span>
+                    <span>
+                      {savingGemini
+                        ? 'Đang mã hóa & lưu...'
+                        : geminiStatus && geminiStatus.adminKeyCount > 0 && geminiSaveMode === 'replace'
+                        ? 'Cập nhật & Kích hoạt Toàn Hệ Thống'
+                        : 'Lưu và Kích hoạt Toàn Hệ Thống'}
+                    </span>
                   </button>
 
                   <button

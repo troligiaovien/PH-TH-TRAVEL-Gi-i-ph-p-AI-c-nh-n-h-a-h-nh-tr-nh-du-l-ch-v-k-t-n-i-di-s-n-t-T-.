@@ -24,8 +24,29 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
+const isProduction =
+  process.env.NODE_ENV === 'production' ||
+  (Boolean(process.env.K_SERVICE) && process.env.NODE_ENV !== 'development');
 
 app.use(express.json({ limit: '10mb' }));
+
+// CORS & Preflight support for all /api/* routes (supports cross-origin frontend if configured)
+app.use('/api', (req, res, next) => {
+  const origin = req.headers.origin;
+  if (origin) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+  } else {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+  }
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  res.setHeader('Access-Control-Allow-Credentials', 'true');
+  if (req.method === 'OPTIONS') {
+    return res.sendStatus(204);
+  }
+  next();
+});
 
 // Active valid Gemini models per @google/genai guidelines
 const PRIMARY_FAST_MODEL = 'gemini-3.1-flash-lite';
@@ -859,8 +880,20 @@ function extractAndParseJson(rawText: string): any {
 }
 
 // =========================================================================
-// PUBLIC HEALTH ENDPOINT (SAFE METADATA ONLY, ZERO KEYS EXPOSED)
+// PUBLIC HEALTH ENDPOINTS (BACKEND STATUS ONLY; DOES NOT CLAIM GEMINI OK)
 // =========================================================================
+app.get('/api/health', (_req, res) => {
+  res.json({
+    ok: true,
+    status: 'running',
+    backend: 'express',
+    timestamp: new Date().toISOString(),
+    uptimeSeconds: Math.round(process.uptime()),
+    version: '2.5',
+    environment: isProduction ? 'production' : 'development',
+  });
+});
+
 app.get('/api/gemini/health', async (_req, res) => {
   await loadAdminGeminiKeysFromStorage();
   const combined = getCombinedEffectiveKeys();
@@ -881,21 +914,31 @@ app.get('/api/gemini/health', async (_req, res) => {
 // =========================================================================
 // ADMIN API KEY MANAGEMENT ENDPOINTS (STRICTLY ADMIN-ONLY + NO PLAINTEXT RETURN)
 // =========================================================================
-app.get('/api/admin/gemini-keys/status', requireAdminAuth, async (_req: AdminAuthedRequest, res) => {
+async function handleGetAdminGeminiKeys(_req: AdminAuthedRequest, res: express.Response) {
   await loadAdminGeminiKeysFromStorage(true);
   const maskedKeys = buildMaskedKeyInfos();
   return res.json({
     success: true,
+    configured: maskedKeys.length > 0,
     keyCount: maskedKeys.length,
     adminKeyCount: geminiKeysPool.length,
     hasEnvKey: Boolean(getEnvGeminiKey()),
     maskedKeys,
+    primaryModel: PRIMARY_FAST_MODEL,
+    fallbackModel: SECONDARY_FAST_MODEL,
     updatedAt: vaultUpdatedAt,
     updatedBy: vaultUpdatedBy,
   });
-});
+}
 
-app.post('/api/admin/gemini-keys', requireAdminAuth, (req: AdminAuthedRequest, res) => {
+app.get('/api/admin/gemini-keys', requireAdminAuth, handleGetAdminGeminiKeys);
+app.get('/api/admin/gemini-keys/status', requireAdminAuth, handleGetAdminGeminiKeys);
+
+function handleSaveOrUpdateAdminGeminiKeys(
+  req: AdminAuthedRequest,
+  res: express.Response,
+  forcedMode?: 'replace' | 'append'
+) {
   const { keys, rawKeysText, mode } = req.body || {};
   const parsedKeys = parseRawKeysInput({ keys, rawKeysText });
 
@@ -910,7 +953,7 @@ app.post('/api/admin/gemini-keys', requireAdminAuth, (req: AdminAuthedRequest, r
     });
   }
 
-  const updateMode = mode === 'append' ? 'append' : 'replace';
+  const updateMode = forcedMode || (mode === 'append' ? 'append' : 'replace');
   geminiKeysPool =
     updateMode === 'append'
       ? Array.from(new Set([...geminiKeysPool, ...parsedKeys]))
@@ -931,20 +974,31 @@ app.post('/api/admin/gemini-keys', requireAdminAuth, (req: AdminAuthedRequest, r
   const maskedKeys = buildMaskedKeyInfos();
 
   console.log(
-    `[Gemini Vault] Admin (${vaultUpdatedBy}) đã cập nhật ${geminiKeysPool.length} API Keys (chế độ: ${updateMode}).`
+    `[Gemini Vault] Admin (${vaultUpdatedBy}) đã cập nhật ${geminiKeysPool.length} API Keys (chế độ: ${updateMode}, method: ${req.method}).`
   );
 
   return res.json({
     success: true,
+    configured: maskedKeys.length > 0,
     keyCount: maskedKeys.length,
     adminKeyCount: geminiKeysPool.length,
     hasEnvKey: Boolean(getEnvGeminiKey()),
     maskedKeys,
     encryptedPayload,
+    primaryModel: PRIMARY_FAST_MODEL,
+    fallbackModel: SECONDARY_FAST_MODEL,
     updatedAt: vaultUpdatedAt,
     updatedBy: vaultUpdatedBy,
   });
-});
+}
+
+app.post('/api/admin/gemini-keys', requireAdminAuth, (req: AdminAuthedRequest, res) =>
+  handleSaveOrUpdateAdminGeminiKeys(req, res)
+);
+
+app.put('/api/admin/gemini-keys', requireAdminAuth, (req: AdminAuthedRequest, res) =>
+  handleSaveOrUpdateAdminGeminiKeys(req, res, 'replace')
+);
 
 app.delete('/api/admin/gemini-keys', requireAdminAuth, (req: AdminAuthedRequest, res) => {
   geminiKeysPool = [];
@@ -1576,10 +1630,6 @@ app.all('/api/*', (req, res) => {
 });
 
 // Vite middleware in dev, pre-built static files in production / Cloud Run
-const isProduction =
-  process.env.NODE_ENV === 'production' ||
-  (Boolean(process.env.K_SERVICE) && process.env.NODE_ENV !== 'development');
-
 if (!isProduction) {
   const { createServer } = await import('vite');
   const vite = await createServer({

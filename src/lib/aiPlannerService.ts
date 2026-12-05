@@ -1,5 +1,6 @@
 import { doc, setDoc, getDocs, deleteDoc, collection, query, orderBy } from 'firebase/firestore';
 import { db } from './firebase';
+import { apiUrl } from './apiConfig';
 import type {
   TripRequestForm,
   AIItineraryPlan,
@@ -133,7 +134,7 @@ async function postJsonWithTimeout(
 export async function generateAIPlan(request: TripRequestForm): Promise<AIItineraryPlan> {
   try {
     const { status, ok, data } = await postJsonWithTimeout(
-      '/api/planner/generate',
+      apiUrl('/api/planner/generate'),
       request,
       { 'Content-Type': 'application/json' }
     );
@@ -176,7 +177,7 @@ export async function refineAIPlan(
 ): Promise<{ updatedPlan: AIItineraryPlan; assistantResponse: string }> {
   try {
     const { status, ok, data } = await postJsonWithTimeout(
-      '/api/planner/refine',
+      apiUrl('/api/planner/refine'),
       { currentPlan, userMessage, chatHistory },
       { 'Content-Type': 'application/json' }
     );

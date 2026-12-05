@@ -11,6 +11,7 @@ import {
   onAuthStateChanged,
   type User
 } from 'firebase/auth';
+import { apiUrl } from './apiConfig';
 import {
   initializeFirestore,
   getFirestore,
@@ -1820,9 +1821,26 @@ function parseKeysInputLines(rawKeysText: string): string[] {
   );
 }
 
+async function checkBackendHealthStatus(): Promise<{ reachable: boolean; httpStatus: number }> {
+  try {
+    const res = await fetch(apiUrl('/api/health'), { method: 'GET' });
+    const text = await res.text();
+    let parsed: any = null;
+    try {
+      parsed = text ? JSON.parse(text) : null;
+    } catch {}
+    return {
+      reachable: res.ok && Boolean(parsed?.ok),
+      httpStatus: res.status,
+    };
+  } catch {
+    return { reachable: false, httpStatus: 0 };
+  }
+}
+
 export async function fetchGeminiAdminStatus(): Promise<GeminiConfigStatus> {
   const token = await getAdminAuthBearerToken();
-  const res = await fetch('/api/admin/gemini-keys/status', {
+  const res = await fetch(apiUrl('/api/admin/gemini-keys'), {
     method: 'GET',
     headers: {
       Authorization: `Bearer ${token}`,
@@ -1835,28 +1853,41 @@ export async function fetchGeminiAdminStatus(): Promise<GeminiConfigStatus> {
   } catch {}
 
   if (!res.ok || !data) {
+    if (res.status === 404) {
+      const health = await checkBackendHealthStatus();
+      if (!health.reachable) {
+        throw new Error(
+          `Dịch vụ backend API chưa được khởi động hoặc tên miền này chỉ đang phục vụ tệp tĩnh (/api/health trả về HTTP ${health.httpStatus || 404}). Nếu đang dùng Shared App URL, hãy cập nhật/Publish lại để triển khai backend mới nhất.`
+        );
+      }
+      throw new Error('Không tìm thấy API endpoint GET /api/admin/gemini-keys trên máy chủ (HTTP 404).');
+    }
     throw new Error(
       data?.error || `Không thể tải trạng thái Gemini API Key (HTTP ${res.status}).`
     );
   }
 
   return {
+    configured: Boolean(data.configured ?? (Number(data.keyCount) || 0) > 0),
     keyCount: Number(data.keyCount) || 0,
     adminKeyCount: Number(data.adminKeyCount) || 0,
     hasEnvKey: Boolean(data.hasEnvKey),
     maskedKeys: Array.isArray(data.maskedKeys) ? data.maskedKeys : [],
+    primaryModel: data.primaryModel,
+    fallbackModel: data.fallbackModel,
     updatedAt: data.updatedAt,
     updatedBy: data.updatedBy,
   };
 }
 
 /**
- * Save Gemini API Keys securely to the backend encrypted vault, then store ONLY encrypted ciphertext + masked metadata in Firestore.
- * Raw keys are NEVER written to localStorage, sessionStorage, or plaintext Firestore docs.
+ * Save or update Gemini API Keys securely to the backend encrypted vault, then store ONLY encrypted ciphertext + masked metadata in Firestore.
+ * Uses POST /api/admin/gemini-keys for initial/append saves and PUT /api/admin/gemini-keys when replacing existing keys.
  */
 export async function saveGeminiKeysSecure(
   rawKeysText: string,
-  mode: 'replace' | 'append' = 'replace'
+  mode: 'replace' | 'append' = 'replace',
+  method: 'POST' | 'PUT' = 'POST'
 ): Promise<GeminiConfigStatus> {
   clearLegacyGeminiClientStorage();
   const uniqueKeys = parseKeysInputLines(rawKeysText);
@@ -1867,8 +1898,8 @@ export async function saveGeminiKeysSecure(
   }
 
   const token = await getAdminAuthBearerToken();
-  const res = await fetch('/api/admin/gemini-keys', {
-    method: 'POST',
+  const res = await fetch(apiUrl('/api/admin/gemini-keys'), {
+    method,
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${token}`,
@@ -1883,6 +1914,15 @@ export async function saveGeminiKeysSecure(
   } catch {}
 
   if (!res.ok || !data?.success) {
+    if (res.status === 404 && !data?.error) {
+      const health = await checkBackendHealthStatus();
+      if (!health.reachable) {
+        throw new Error(
+          `Không thể lưu API Key vì máy chủ backend không phản hồi trên địa chỉ hiện tại (HTTP 404 tại /api/health). Nếu bạn đang mở Shared App URL, hãy Publish/Share lại ứng dụng để cập nhật máy chủ backend.`
+        );
+      }
+      throw new Error(`Endpoint ${method} /api/admin/gemini-keys không tồn tại trên backend (HTTP 404).`);
+    }
     const detail = data?.cause ? `${data.error} (${data.cause})` : data?.error;
     throw new Error(detail || `Không thể lưu Gemini API Key lên máy chủ (HTTP ${res.status}).`);
   }
@@ -1903,10 +1943,13 @@ export async function saveGeminiKeysSecure(
   }
 
   return {
+    configured: Boolean(data.configured ?? (Number(data.keyCount) || 0) > 0),
     keyCount: Number(data.keyCount) || 0,
     adminKeyCount: Number(data.adminKeyCount) || 0,
     hasEnvKey: Boolean(data.hasEnvKey),
     maskedKeys: Array.isArray(data.maskedKeys) ? data.maskedKeys : [],
+    primaryModel: data.primaryModel,
+    fallbackModel: data.fallbackModel,
     updatedAt: data.updatedAt,
     updatedBy: data.updatedBy,
   };
@@ -1915,7 +1958,7 @@ export async function saveGeminiKeysSecure(
 export async function clearAdminGeminiKeys(): Promise<GeminiConfigStatus> {
   clearLegacyGeminiClientStorage();
   const token = await getAdminAuthBearerToken();
-  const res = await fetch('/api/admin/gemini-keys', {
+  const res = await fetch(apiUrl('/api/admin/gemini-keys'), {
     method: 'DELETE',
     headers: {
       Authorization: `Bearer ${token}`,
@@ -1947,6 +1990,7 @@ export async function clearAdminGeminiKeys(): Promise<GeminiConfigStatus> {
   }
 
   return {
+    configured: false,
     keyCount: Number(data.keyCount) || 0,
     adminKeyCount: Number(data.adminKeyCount) || 0,
     hasEnvKey: Boolean(data.hasEnvKey),
@@ -1965,7 +2009,7 @@ export async function runGeminiConnectionDiagnostics(
 
   try {
     const trimmed = rawKeysText?.trim() || '';
-    const res = await fetch('/api/admin/gemini-keys/test', {
+    const res = await fetch(apiUrl('/api/admin/gemini-keys/test'), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -1982,22 +2026,27 @@ export async function runGeminiConnectionDiagnostics(
     } catch {}
 
     if (res.status === 404) {
+      const health = await checkBackendHealthStatus();
       return {
         success: false,
         overallStatus: 'backend_error',
-        summary: 'Endpoint nội bộ /api/admin/gemini-keys/test không tồn tại (HTTP 404).',
+        summary: health.reachable
+          ? 'Endpoint nội bộ /api/admin/gemini-keys/test không tồn tại (HTTP 404).'
+          : 'Máy chủ backend Express chưa chạy hoặc chưa được triển khai trên địa chỉ hiện tại (/api/health trả về HTTP 404). Hãy Publish/Share lại ứng dụng hoặc khởi động server.ts.',
         steps: [
           {
             id: 'backend',
             label: '1. Kiểm tra máy chủ Backend Express',
-            status: 'pass',
-            detail: 'Máy chủ có phản hồi nhưng route kiểm tra không tìm thấy.',
+            status: health.reachable ? 'pass' : 'fail',
+            detail: health.reachable
+              ? 'Backend /api/health đang hoạt động bình thường.'
+              : `Không tìm thấy dịch vụ backend (/api/health trả về HTTP ${health.httpStatus || 404}).`,
           },
           {
             id: 'endpoints',
             label: '2. Kiểm tra Endpoint API nội bộ',
             status: 'fail',
-            detail: 'Endpoint /api/admin/gemini-keys/test trả về HTTP 404.',
+            detail: 'Endpoint POST /api/admin/gemini-keys/test trả về HTTP 404.',
           },
         ],
         results: [],
