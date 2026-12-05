@@ -58,6 +58,7 @@ import {
   getArticleHref,
   parseInternalHash,
 } from './lib/internalLinks';
+import { syncFaviconWithLogo } from './lib/favicon';
 
 export default function App() {
   const [destinations, setDestinations] = useState<Destination[]>(() => getCachedDestinations());
@@ -168,6 +169,11 @@ export default function App() {
       unsubGemini();
     };
   }, []);
+
+  // Synchronize browser tab icon (favicon) with active website logo
+  useEffect(() => {
+    return syncFaviconWithLogo(uiSettings?.logoUrl);
+  }, [uiSettings?.logoUrl]);
 
   const applyParsedRoute = (
     parsed: ParsedInternalRoute,

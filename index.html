@@ -9,6 +9,27 @@
     <meta property="og:description" content="Chạm vào cội nguồn – Khám phá vẻ đẹp Đất Tổ qua bản đồ số và cẩm nang du lịch trải nghiệm." />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
+    <link id="app-favicon" rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link id="app-shortcut-icon" rel="shortcut icon" href="/favicon.svg" />
+    <link id="app-apple-touch-icon" rel="apple-touch-icon" href="/favicon.svg" />
+    <script>
+      try {
+        var _cachedUi = localStorage.getItem('phutho_ui_settings_cache');
+        if (_cachedUi) {
+          var _parsedUi = JSON.parse(_cachedUi);
+          var _logo = _parsedUi && typeof _parsedUi.logoUrl === 'string' ? _parsedUi.logoUrl.trim() : '';
+          if (_logo) {
+            ['app-favicon', 'app-shortcut-icon', 'app-apple-touch-icon'].forEach(function (id) {
+              var el = document.getElementById(id);
+              if (el) {
+                if (id !== 'app-apple-touch-icon') el.removeAttribute('type');
+                el.setAttribute('href', _logo);
+              }
+            });
+          }
+        }
+      } catch (e) {}
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700;800;900&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&family=Cormorant+Upright:wght@300;400;500;600;700&family=Lexend:wght@300;400;500;600;700;800&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500;1,600;1,700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <script>
