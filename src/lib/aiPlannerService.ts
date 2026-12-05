@@ -9,6 +9,49 @@ import type {
 } from '../types/planner';
 import { VERIFIED_LOCATIONS, VERIFIED_ROUTES, getRouteLeg } from '../data/plannerKnowledge';
 
+const AI_REQUEST_TIMEOUT_MS = 45000;
+
+function sanitizeClientKey(raw: unknown): string {
+  return String(raw || '')
+    .replace(/[\r\u200B-\u200D\uFEFF]/g, '')
+    .trim()
+    .replace(/^['"]+|['"]+$/g, '')
+    .trim();
+}
+
+async function postJsonWithTimeout(
+  url: string,
+  payload: unknown,
+  headers: Record<string, string>,
+  timeoutMs = AI_REQUEST_TIMEOUT_MS
+): Promise<{ status: number; ok: boolean; data: any; rawText: string }> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
+    const rawText = await res.text();
+    let data: any = null;
+    try {
+      data = rawText ? JSON.parse(rawText) : null;
+    } catch {
+      data = null;
+    }
+    return { status: res.status, ok: res.ok, data, rawText };
+  } catch (err: any) {
+    if (err?.name === 'AbortError') {
+      throw new Error('Kết nối tới máy chủ Gemini AI bị quá thời gian chờ (Timeout). Vui lòng thử lại.');
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * Generate an AI Itinerary Plan using the server-side Gemini API with smart algorithmic fallback.
  */
@@ -16,28 +59,22 @@ export async function generateAIPlan(request: TripRequestForm): Promise<AIItiner
   try {
     const config = getInitialGeminiConfig();
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-    if (config.apiKeys && config.apiKeys.length > 0) {
-      headers['x-gemini-api-keys'] = config.apiKeys.join(',');
+    const cleanKeys = (config.apiKeys || []).map(sanitizeClientKey).filter((k) => k.length > 10);
+    if (cleanKeys.length > 0) {
+      headers['x-gemini-api-keys'] = cleanKeys.join(',');
     }
 
-    const res = await fetch('/api/planner/generate', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(request),
-    });
+    const { status, ok, data } = await postJsonWithTimeout('/api/planner/generate', request, headers);
 
-    if (res.ok) {
-      const data = await res.json();
-      if (data.success && data.plan) {
-        return data.plan;
-      }
+    if (ok && data?.success && data?.plan) {
+      return data.plan;
     }
 
-    let errorDetail = 'Máy chủ AI trả về phản hồi không hợp lệ.';
-    try {
-      const errData = await res.json();
-      if (errData.error) errorDetail = errData.error;
-    } catch (e) {}
+    const errorDetail =
+      data?.error ||
+      (status === 504 || status === 502
+        ? 'Máy chủ AI tạm thời quá tải hoặc phản hồi chậm. Vui lòng thử lại sau vài giây.'
+        : `Máy chủ AI trả về lỗi (HTTP ${status || 'Network'}).`);
 
     // Only fallback to offline generator if browser is truly disconnected from Internet
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
@@ -49,6 +86,9 @@ export async function generateAIPlan(request: TripRequestForm): Promise<AIItiner
   } catch (err: any) {
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
       return generateOfflineSmartPlan(request);
+    }
+    if (err?.message === 'Failed to fetch') {
+      throw new Error('Không thể kết nối tới máy chủ xử lý AI. Vui lòng kiểm tra kết nối mạng hoặc thử tải lại trang.');
     }
     throw err;
   }
@@ -65,31 +105,29 @@ export async function refineAIPlan(
   try {
     const config = getInitialGeminiConfig();
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-    if (config.apiKeys && config.apiKeys.length > 0) {
-      headers['x-gemini-api-keys'] = config.apiKeys.join(',');
+    const cleanKeys = (config.apiKeys || []).map(sanitizeClientKey).filter((k) => k.length > 10);
+    if (cleanKeys.length > 0) {
+      headers['x-gemini-api-keys'] = cleanKeys.join(',');
     }
 
-    const res = await fetch('/api/planner/refine', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ currentPlan, userMessage, chatHistory }),
-    });
+    const { status, ok, data } = await postJsonWithTimeout(
+      '/api/planner/refine',
+      { currentPlan, userMessage, chatHistory },
+      headers
+    );
 
-    if (res.ok) {
-      const data = await res.json();
-      if (data.success && data.updatedPlan) {
-        return {
-          updatedPlan: data.updatedPlan,
-          assistantResponse: data.assistantResponse || 'Đã điều chỉnh lịch trình theo yêu cầu của bạn.',
-        };
-      }
+    if (ok && data?.success && data?.updatedPlan) {
+      return {
+        updatedPlan: data.updatedPlan,
+        assistantResponse: data.assistantResponse || 'Đã điều chỉnh lịch trình theo yêu cầu của bạn.',
+      };
     }
 
-    let errorDetail = 'Không thể điều chỉnh lịch trình lúc này.';
-    try {
-      const errData = await res.json();
-      if (errData.error) errorDetail = errData.error;
-    } catch (e) {}
+    const errorDetail =
+      data?.error ||
+      (status === 504 || status === 502
+        ? 'Máy chủ AI tạm thời quá tải hoặc phản hồi chậm. Vui lòng thử lại sau vài giây.'
+        : `Không thể điều chỉnh lịch trình lúc này (HTTP ${status || 'Network'}).`);
 
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
       return refineOfflineSmartPlan(currentPlan, userMessage);
@@ -99,6 +137,9 @@ export async function refineAIPlan(
   } catch (err: any) {
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
       return refineOfflineSmartPlan(currentPlan, userMessage);
+    }
+    if (err?.message === 'Failed to fetch') {
+      throw new Error('Không thể kết nối tới máy chủ xử lý AI. Vui lòng kiểm tra kết nối mạng hoặc thử lại.');
     }
     throw err;
   }

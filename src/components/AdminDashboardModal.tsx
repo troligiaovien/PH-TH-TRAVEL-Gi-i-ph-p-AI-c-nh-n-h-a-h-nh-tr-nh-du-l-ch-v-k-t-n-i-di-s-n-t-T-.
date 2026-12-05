@@ -308,35 +308,55 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
   const handleTestGeminiKeys = async () => {
     setTestingGemini(true);
     setGeminiTestResults(null);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 25000);
     try {
       const lines = geminiInputText
         .split('\n')
-        .map((l) => l.trim())
-        .filter((l) => l.length > 0 && !l.startsWith('#'));
+        .map((l) =>
+          l
+            .replace(/[\r\u200B-\u200D\uFEFF]/g, '')
+            .trim()
+            .replace(/^['"]+|['"]+$/g, '')
+            .trim()
+        )
+        .filter((l) => l.length > 10 && !l.startsWith('#'));
       const uniqueKeys = Array.from(new Set(lines));
-
-      if (uniqueKeys.length === 0) {
-        onShowToast('Vui lòng nhập ít nhất một Gemini API Key để kiểm tra!', 'info');
-        setTestingGemini(false);
-        return;
-      }
 
       const res = await fetch('/api/admin/gemini-keys/test', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ keys: uniqueKeys }),
+        signal: controller.signal,
       });
-      const data = await res.json();
-      if (data.success) {
-        setGeminiTestResults(data.results);
-        const activeCount = data.results.filter((r: any) => r.status === 'active').length;
-        onShowToast(`Kiểm tra xong: ${activeCount}/${data.results.length} API Key đang hoạt động tốt!`, 'success');
+
+      const rawText = await res.text();
+      let data: any = null;
+      try {
+        data = rawText ? JSON.parse(rawText) : null;
+      } catch {
+        data = null;
+      }
+
+      if (res.ok && data?.success) {
+        if (!Array.isArray(data.results) || data.results.length === 0) {
+          onShowToast('Chưa có Gemini API Key nào để kiểm tra. Hãy dán ít nhất một API Key ở trên.', 'info');
+        } else {
+          setGeminiTestResults(data.results);
+          const activeCount = data.results.filter((r: any) => r.status === 'active').length;
+          onShowToast(`Kiểm tra xong: ${activeCount}/${data.results.length} API Key đang hoạt động tốt!`, 'success');
+        }
       } else {
-        onShowToast(`Lỗi kiểm tra: ${data.error || 'Không xác định'}`, 'error');
+        onShowToast(`Lỗi kiểm tra: ${data?.error || `HTTP ${res.status}`}`, 'error');
       }
     } catch (err: any) {
-      onShowToast(`Lỗi kết nối kiểm tra: ${err.message || err}`, 'error');
+      if (err?.name === 'AbortError') {
+        onShowToast('Kiểm tra kết nối bị quá thời gian chờ. Vui lòng thử lại.', 'error');
+      } else {
+        onShowToast(`Lỗi kết nối kiểm tra: ${err?.message || err}`, 'error');
+      }
     } finally {
+      clearTimeout(timer);
       setTestingGemini(false);
     }
   };

@@ -1794,11 +1794,17 @@ export function getInitialGeminiConfig(): GeminiConfig {
  */
 export async function saveGeminiConfig(rawKeysText: string, adminEmail?: string): Promise<GeminiConfig> {
   const path = 'system/gemini_config';
-  // Parse lines, trim, and filter out empty or comment lines
+  // Parse lines, strip CR/quotes/invisible chars, and filter out empty or comment lines
   const lines = rawKeysText
     .split('\n')
-    .map((l) => l.trim())
-    .filter((l) => l.length > 0 && !l.startsWith('#'));
+    .map((l) =>
+      l
+        .replace(/[\r\u200B-\u200D\uFEFF]/g, '')
+        .trim()
+        .replace(/^['"]+|['"]+$/g, '')
+        .trim()
+    )
+    .filter((l) => l.length > 10 && !l.startsWith('#'));
   const uniqueKeys = Array.from(new Set(lines));
 
   const config: GeminiConfig = {
@@ -1821,11 +1827,14 @@ export async function saveGeminiConfig(rawKeysText: string, adminEmail?: string)
 
   // Also push directly to backend server memory
   try {
-    await fetch('/api/admin/gemini-keys', {
+    const syncRes = await fetch('/api/admin/gemini-keys', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ keys: uniqueKeys, rawKeysText }),
     });
+    if (!syncRes.ok) {
+      console.warn('Server gemini keys sync returned HTTP', syncRes.status);
+    }
   } catch (serverErr) {
     console.warn('Could not sync gemini keys directly to server memory:', serverErr);
   }

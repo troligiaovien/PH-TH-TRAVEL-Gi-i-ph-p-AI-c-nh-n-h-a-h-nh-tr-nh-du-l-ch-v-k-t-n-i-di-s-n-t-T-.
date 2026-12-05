@@ -118,6 +118,7 @@ export const AITravelPlanner: React.FC<AITravelPlannerProps> = ({
   const [activePromptUsed, setActivePromptUsed] = useState<string>('');
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatingStep, setGeneratingStep] = useState<string>('');
+  const [plannerError, setPlannerError] = useState<string | null>(null);
   const [currentPlan, setCurrentPlan] = useState<AIItineraryPlan | null>(null);
   const [selectedDayNumber, setSelectedDayNumber] = useState<number>(1);
 
@@ -200,6 +201,7 @@ export const AITravelPlanner: React.FC<AITravelPlannerProps> = ({
     }
 
     setActivePromptUsed(textToUse);
+    setPlannerError(null);
     setIsGenerating(true);
     setGeneratingStep('1/3: Gemini AI đang đọc và phân tích yêu cầu trong prompt...');
 
@@ -215,6 +217,7 @@ export const AITravelPlanner: React.FC<AITravelPlannerProps> = ({
       const requestForm = buildRequestForm(textToUse);
       const plan = await generateAIPlan(requestForm);
       setCurrentPlan(plan);
+      setPlannerError(null);
       setSelectedDayNumber(1);
       setIsSaved(false);
 
@@ -237,7 +240,9 @@ export const AITravelPlanner: React.FC<AITravelPlannerProps> = ({
       }, 300);
     } catch (err: any) {
       console.error(err);
-      onShowToast(`Lỗi tạo lịch trình: ${err.message || err}`, 'error');
+      const msg = err?.message || 'Không thể kết nối tới Gemini AI lúc này.';
+      setPlannerError(msg);
+      onShowToast(`Lỗi tạo lịch trình: ${msg}`, 'error');
     } finally {
       clearTimeout(stepTimer1);
       clearTimeout(stepTimer2);
@@ -279,7 +284,17 @@ export const AITravelPlanner: React.FC<AITravelPlannerProps> = ({
       onShowToast('Đã cập nhật lịch trình theo yêu cầu của bạn!', 'success');
     } catch (err: any) {
       console.error(err);
-      onShowToast('Không thể điều chỉnh lịch trình lúc này.', 'error');
+      const errDetail = err?.message || 'Không thể kết nối tới Gemini AI để điều chỉnh lịch trình lúc này.';
+      setChatHistory((prev) => [
+        ...prev,
+        {
+          id: `err_${Date.now()}`,
+          role: 'assistant',
+          content: `⚠️ ${errDetail} Bạn vui lòng thử gửi lại yêu cầu sau vài giây nhé.`,
+          timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+        },
+      ]);
+      onShowToast(errDetail, 'error');
     } finally {
       setIsRefining(false);
     }
@@ -870,6 +885,38 @@ export const AITravelPlanner: React.FC<AITravelPlannerProps> = ({
             <p className="text-sm font-medium text-stone-800 max-w-lg mx-auto bg-stone-100 py-2 px-4 rounded-xl border border-stone-200">
               {generatingStep}
             </p>
+          </div>
+        )}
+
+        {/* ========================================================= */}
+        {/* CONNECTION ERROR BANNER WITH RETRY */}
+        {/* ========================================================= */}
+        {plannerError && !isGenerating && (
+          <div className="print:hidden bg-rose-950/90 border border-rose-500/40 rounded-2xl p-5 text-rose-50 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <div className="text-sm font-bold text-white">Không thể kết nối Gemini AI</div>
+                <p className="text-xs text-rose-100/90 leading-relaxed">{plannerError}</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => handleGenerate(activePromptUsed || promptText)}
+                className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-stone-950 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Thử kết nối lại</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setPlannerError(null)}
+                className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white cursor-pointer transition-colors"
+              >
+                Đóng
+              </button>
+            </div>
           </div>
         )}
 
