@@ -191,19 +191,19 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
   }, [featuredArticle]);
 
   return (
-    <div className="bg-gradient-to-b from-[#08100d] via-[#0b1612] to-[#070c0a] text-stone-100 min-h-screen py-6 sm:py-10">
+    <div className="bg-gradient-to-b from-[#f8f9f7] via-white to-[#f2f5f2] dark:bg-gradient-to-b dark:from-[#08100d] dark:via-[#0b1612] dark:to-[#070c0a] text-stone-950 dark:text-stone-100 min-h-screen py-6 sm:py-10 transition-colors duration-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         {/* ========================================================
             1. HERO SECTION — MAGAZINE COVER & SEARCH HUB
         ======================================================== */}
-        <section className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-stone-950 via-emerald-950 to-stone-900 text-white p-6 sm:p-12 border border-emerald-900/60 shadow-2xl">
+        <section className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-emerald-50/80 via-white to-amber-50/60 dark:from-stone-950 dark:via-emerald-950 dark:to-stone-900 text-stone-950 dark:text-white p-6 sm:p-12 border border-stone-200 dark:border-emerald-900/60 shadow-lg dark:shadow-2xl">
           {/* Subtle Ambient Heritage Pattern */}
           <div className="absolute inset-0 opacity-15 pointer-events-none">
             <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
               <defs>
                 <pattern id="handbook-pattern" width="40" height="40" patternUnits="userSpaceOnUse">
-                  <path d="M 40 0 L 0 40 M 0 0 L 40 40" fill="none" stroke="currentColor" strokeWidth="0.5" className="text-amber-400" />
-                  <circle cx="20" cy="20" r="1.5" fill="currentColor" className="text-emerald-400" />
+                  <path d="M 40 0 L 0 40 M 0 0 L 40 40" fill="none" stroke="currentColor" strokeWidth="0.5" className="text-amber-600 dark:text-amber-400" />
+                  <circle cx="20" cy="20" r="1.5" fill="currentColor" className="text-emerald-600 dark:text-emerald-400" />
                 </pattern>
               </defs>
               <rect width="100%" height="100%" fill="url(#handbook-pattern)" />
@@ -212,36 +212,36 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
 
           <div className="relative max-w-4xl mx-auto text-center space-y-4 sm:space-y-6">
             {/* Tagline */}
-            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-400/10 border border-amber-400/30 text-amber-300 text-xs font-bold uppercase tracking-wider">
-              <Sparkles className="w-3.5 h-3.5" />
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/90 dark:bg-amber-400/10 border border-emerald-800/20 dark:border-amber-400/30 text-emerald-900 dark:text-amber-300 text-xs font-bold uppercase tracking-wider shadow-2xs">
+              <Sparkles className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300" />
               <span>TRUNG TÂM TRI THỨC DU LỊCH & NGHIÊN CỨU SỐ</span>
             </div>
 
             {/* Main Headline */}
-            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-serif font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-amber-100 via-amber-200 to-amber-400 leading-tight">
+            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-serif font-black tracking-tight text-stone-950 dark:text-transparent dark:bg-clip-text dark:bg-gradient-to-r dark:from-amber-100 dark:via-amber-200 dark:to-amber-400 leading-tight">
               CẨM NANG DU LỊCH PHÚ THỌ
             </h1>
 
             {/* Subtitle */}
-            <p className="text-sm sm:text-lg text-stone-300 font-normal max-w-2xl mx-auto leading-relaxed">
+            <p className="text-sm sm:text-lg text-stone-700 dark:text-stone-300 font-normal max-w-2xl mx-auto leading-relaxed">
               Hiểu sâu vùng đất Tổ. Khám phá trọn vẹn từng hành trình. Nơi tổng hợp hướng dẫn thực chiến, kiến thức di sản đã kiểm chứng và các đề tài sáng tạo du lịch số.
             </p>
 
             {/* Interactive Search Bar */}
             <div className="pt-2 max-w-2xl mx-auto">
-              <div className="relative flex items-center bg-[#060a08]/90 backdrop-blur-md rounded-2xl p-1.5 shadow-xl border border-emerald-900/80 focus-within:ring-2 focus-within:ring-amber-400/30 transition-all">
-                <Search className="w-5 h-5 text-amber-400 ml-3.5 shrink-0" />
+              <div className="relative flex items-center bg-white dark:bg-[#060a08]/90 backdrop-blur-md rounded-2xl p-1.5 shadow-md dark:shadow-xl border border-stone-300 dark:border-emerald-900/80 focus-within:ring-2 focus-within:ring-emerald-600/25 dark:focus-within:ring-amber-400/30 transition-all">
+                <Search className="w-5 h-5 text-emerald-800 dark:text-amber-400 ml-3.5 shrink-0" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Bạn muốn tìm hiểu điều gì về Phú Thọ? (Đền Hùng, ẩm thực, lịch trình...)"
-                  className="w-full bg-transparent px-3 py-2 text-xs sm:text-sm text-stone-100 placeholder-stone-500 focus:outline-hidden"
+                  className="w-full bg-transparent px-3 py-2 text-xs sm:text-sm text-stone-950 dark:text-stone-100 placeholder-stone-500 focus:outline-hidden"
                 />
                 {searchQuery && (
                   <button
                     onClick={() => setSearchQuery('')}
-                    className="p-1.5 text-stone-400 hover:text-white rounded-lg mr-1 cursor-pointer"
+                    className="p-1.5 text-stone-500 hover:text-stone-950 dark:text-stone-400 dark:hover:text-white rounded-lg mr-1 cursor-pointer"
                     aria-label="Xóa tìm kiếm"
                   >
                     <X className="w-4 h-4" />
@@ -249,7 +249,7 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
                 )}
                 <button
                   type="button"
-                  className="px-4 py-2 bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 text-stone-950 rounded-xl text-xs sm:text-sm font-bold transition-all shrink-0 shadow-md cursor-pointer border border-amber-300"
+                  className="px-4 py-2 bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 text-stone-950 rounded-xl text-xs sm:text-sm font-bold transition-all shrink-0 shadow-md cursor-pointer border border-amber-400 dark:border-amber-300"
                 >
                   Tìm kiếm
                 </button>
@@ -257,7 +257,7 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
 
               {/* Quick Suggestion Chips */}
               <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5 text-[11px] sm:text-xs">
-                <span className="text-stone-400 mr-1">Gợi ý tìm kiếm:</span>
+                <span className="text-stone-600 dark:text-stone-400 mr-1">Gợi ý tìm kiếm:</span>
                 {QUICK_SEARCH_CHIPS.map((chip, idx) => (
                   <button
                     key={idx}
@@ -267,8 +267,8 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
                     }}
                     className={`px-2.5 py-0.5 rounded-full border transition-all cursor-pointer ${
                       searchQuery.toLowerCase() === chip.query.toLowerCase()
-                        ? 'bg-amber-400 text-stone-950 font-bold border-amber-300'
-                        : 'bg-[#060a08] hover:bg-emerald-950 text-stone-300 border-emerald-900/60'
+                        ? 'bg-emerald-900 text-amber-200 border-emerald-800 dark:bg-amber-400 dark:text-stone-950 font-bold dark:border-amber-300'
+                        : 'bg-white hover:bg-emerald-50 text-stone-800 border-stone-300 dark:bg-[#060a08] dark:hover:bg-emerald-950 dark:text-stone-300 dark:border-emerald-900/60'
                     }`}
                   >
                     {chip.label}
@@ -278,23 +278,23 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
             </div>
 
             {/* Real Verified Statistical Badges */}
-            <div className="pt-4 flex flex-wrap items-center justify-center gap-6 sm:gap-10 border-t border-emerald-950/80 text-xs text-stone-300">
+            <div className="pt-4 flex flex-wrap items-center justify-center gap-6 sm:gap-10 border-t border-stone-200 dark:border-emerald-950/80 text-xs text-stone-700 dark:text-stone-300">
               <div className="flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-amber-300" />
+                <BookOpen className="w-4 h-4 text-emerald-800 dark:text-amber-300" />
                 <span>
-                  <strong className="text-amber-300 text-sm sm:text-base font-bold">{MAGAZINE_ARTICLES_DATA.length}</strong> bài viết chuyên sâu
+                  <strong className="text-stone-950 dark:text-amber-300 text-sm sm:text-base font-bold">{MAGAZINE_ARTICLES_DATA.length}</strong> bài viết chuyên sâu
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                <Award className="w-4 h-4 text-amber-400" />
+                <Award className="w-4 h-4 text-amber-700 dark:text-amber-400" />
                 <span>
-                  <strong className="text-white text-sm sm:text-base font-bold">{ARTICLE_CATEGORIES_CONFIG.length - 1}</strong> chuyên đề du lịch
+                  <strong className="text-stone-950 dark:text-white text-sm sm:text-base font-bold">{ARTICLE_CATEGORIES_CONFIG.length - 1}</strong> chuyên đề du lịch
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                <Rocket className="w-4 h-4 text-amber-400" />
+                <Rocket className="w-4 h-4 text-amber-700 dark:text-amber-400" />
                 <span>
-                  <strong className="text-amber-300 text-sm sm:text-base font-bold">{TOURISM_PROJECTS_DATA.length}</strong> đề tài & sáng kiến KHKT
+                  <strong className="text-stone-950 dark:text-amber-300 text-sm sm:text-base font-bold">{TOURISM_PROJECTS_DATA.length}</strong> đề tài & sáng kiến KHKT
                 </span>
               </div>
             </div>
@@ -304,8 +304,8 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
         {/* ========================================================
             2. TOP NAVIGATION BAR (ARTICLES vs PROJECTS vs BOOKMARKS)
         ======================================================== */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-emerald-950/80">
-          <div className="flex items-center gap-1.5 bg-[#060a08]/90 p-1.5 rounded-2xl border border-emerald-900/70 self-start sm:self-auto flex-wrap">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-stone-200 dark:border-emerald-950/80">
+          <div className="flex items-center gap-1.5 bg-stone-100 dark:bg-[#060a08]/90 p-1.5 rounded-2xl border border-stone-200 dark:border-emerald-900/70 self-start sm:self-auto flex-wrap">
             <a
               href={getGuideHref('articles')}
               onClick={(e) => {
@@ -314,11 +314,11 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
               }}
               className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 ${
                 activeMainView === 'articles'
-                  ? 'bg-gradient-to-r from-emerald-900 via-emerald-850 to-emerald-900 text-amber-300 border border-amber-400/50 shadow-md'
-                  : 'text-stone-400 hover:text-white'
+                  ? 'bg-emerald-900 text-amber-200 border border-emerald-800 dark:bg-gradient-to-r dark:from-emerald-900 dark:via-emerald-850 dark:to-emerald-900 dark:text-amber-300 dark:border-amber-400/50 shadow-md'
+                  : 'text-stone-800 hover:text-stone-950 hover:bg-white dark:text-stone-400 dark:hover:text-white'
               }`}
             >
-              <BookOpen className="w-4 h-4 text-amber-400" />
+              <BookOpen className={`w-4 h-4 ${activeMainView === 'articles' ? 'text-amber-300' : 'text-emerald-800 dark:text-amber-400'}`} />
               <span>Tạp chí & Cẩm nang ({MAGAZINE_ARTICLES_DATA.length})</span>
             </a>
 
@@ -330,11 +330,11 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
               }}
               className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 ${
                 activeMainView === 'projects'
-                  ? 'bg-gradient-to-r from-emerald-900 via-emerald-850 to-emerald-900 text-amber-300 border border-amber-400/50 shadow-md'
-                  : 'text-stone-400 hover:text-white'
+                  ? 'bg-emerald-900 text-amber-200 border border-emerald-800 dark:bg-gradient-to-r dark:from-emerald-900 dark:via-emerald-850 dark:to-emerald-900 dark:text-amber-300 dark:border-amber-400/50 shadow-md'
+                  : 'text-stone-800 hover:text-stone-950 hover:bg-white dark:text-stone-400 dark:hover:text-white'
               }`}
             >
-              <Rocket className="w-4 h-4 text-amber-400" />
+              <Rocket className={`w-4 h-4 ${activeMainView === 'projects' ? 'text-amber-300' : 'text-amber-700 dark:text-amber-400'}`} />
               <span>Dự án & Sáng kiến KHKT ({TOURISM_PROJECTS_DATA.length})</span>
             </a>
 
@@ -346,11 +346,11 @@ export const GuideAndProjectSection: React.FC<GuideAndProjectSectionProps> = ({
               }}
               className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 ${
                 activeMainView === 'bookmarks'
-                  ? 'bg-white text-stone-900 shadow-xs'
-                  : 'text-stone-400 hover:text-white'
+                  ? 'bg-white text-stone-950 border border-stone-300 shadow-xs'
+                  : 'text-stone-800 hover:text-stone-950 hover:bg-white dark:text-stone-400 dark:hover:text-white'
               }`}
             >
-              <Bookmark className="w-4 h-4 text-amber-400" />
+              <Bookmark className="w-4 h-4 text-amber-600 dark:text-amber-400" />
               <span>Đã lưu ({bookmarkedIds.length})</span>
             </a>
           </div>

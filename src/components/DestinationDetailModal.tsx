@@ -280,7 +280,7 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
       aria-modal="true"
     >
       <div
-        className="relative bg-gradient-to-b from-[#101b17] via-[#0d1613] to-[#080f0c] w-full max-w-4xl rounded-3xl shadow-[0_25px_70px_-15px_rgba(0,0,0,0.9)] border border-emerald-800/80 overflow-hidden my-4 sm:my-6 flex flex-col max-h-[92vh] text-stone-100"
+        className="relative bg-white dark:bg-gradient-to-b dark:from-[#101b17] dark:via-[#0d1613] dark:to-[#080f0c] w-full max-w-4xl rounded-3xl shadow-2xl dark:shadow-[0_25px_70px_-15px_rgba(0,0,0,0.9)] border border-stone-200 dark:border-emerald-800/80 overflow-hidden my-4 sm:my-6 flex flex-col max-h-[92vh] text-stone-950 dark:text-stone-100"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Gold-Emerald Hairline Accent */}
@@ -388,7 +388,7 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
         {/* Semantic Internal Breadcrumb Trail */}
         <nav
           aria-label="Breadcrumb"
-          className="px-6 py-2 bg-[#070d0b] border-b border-emerald-950/70 flex items-center gap-1.5 text-[11px] text-stone-400 overflow-x-auto whitespace-nowrap shrink-0"
+          className="px-6 py-2 bg-stone-50 dark:bg-[#070d0b] border-b border-stone-200 dark:border-emerald-950/70 flex items-center gap-1.5 text-[11px] text-stone-600 dark:text-stone-400 overflow-x-auto whitespace-nowrap shrink-0"
         >
           <a
             href={getHomeHref()}
@@ -400,11 +400,11 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
                 onClose();
               }
             }}
-            className="hover:text-amber-300 transition-colors cursor-pointer"
+            className="hover:text-emerald-900 dark:hover:text-amber-300 transition-colors cursor-pointer"
           >
             Trang chủ
           </a>
-          <ChevronRight className="w-3 h-3 text-stone-600 shrink-0" />
+          <ChevronRight className="w-3 h-3 text-stone-400 dark:text-stone-600 shrink-0" />
           <a
             href={getCategoryHref(destination.category)}
             onClick={(e) => {
@@ -415,16 +415,16 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
                 onClose();
               }
             }}
-            className="hover:text-amber-300 transition-colors cursor-pointer"
+            className="hover:text-emerald-900 dark:hover:text-amber-300 transition-colors cursor-pointer"
           >
             {destination.categoryLabel}
           </a>
-          <ChevronRight className="w-3 h-3 text-stone-600 shrink-0" />
-          <span className="text-amber-300 font-semibold truncate">{destination.name}</span>
+          <ChevronRight className="w-3 h-3 text-stone-400 dark:text-stone-600 shrink-0" />
+          <span className="text-emerald-900 dark:text-amber-300 font-semibold truncate">{destination.name}</span>
         </nav>
 
         {/* Streamlined Tab Switcher (Includes Gallery tab) */}
-        <div className="flex border-b border-emerald-950/90 px-6 pt-2 bg-[#060a08]/90 overflow-x-auto gap-2 shrink-0">
+        <div className="flex border-b border-stone-200 dark:border-emerald-950/90 px-6 pt-2 bg-stone-100/70 dark:bg-[#060a08]/90 overflow-x-auto gap-2 shrink-0">
           {[
             { id: 'overview', label: 'Thông tin chi tiết' },
             {
@@ -446,11 +446,11 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
                 }}
                 className={`py-2.5 px-4 text-xs font-bold whitespace-nowrap border-b-2 transition-all cursor-pointer flex items-center gap-1.5 ${
                   activeTab === tab.id
-                    ? 'border-amber-400 text-amber-300 bg-[#0e1814] shadow-xs rounded-t-xl'
-                    : 'border-transparent text-stone-400 hover:text-stone-200 hover:bg-stone-800/40 rounded-t-xl'
+                    ? 'border-emerald-800 text-emerald-950 bg-white dark:border-amber-400 dark:text-amber-300 dark:bg-[#0e1814] shadow-xs rounded-t-xl'
+                    : 'border-transparent text-stone-600 hover:text-stone-950 hover:bg-white/60 dark:text-stone-400 dark:hover:text-stone-200 dark:hover:bg-stone-800/40 rounded-t-xl'
                 }`}
               >
-                {Icon && <Icon className={`w-3.5 h-3.5 ${activeTab === tab.id ? 'text-amber-400' : 'text-stone-500'}`} />}
+                {Icon && <Icon className={`w-3.5 h-3.5 ${activeTab === tab.id ? 'text-emerald-800 dark:text-amber-400' : 'text-stone-500'}`} />}
                 <span>{tab.label}</span>
               </a>
             );
@@ -458,17 +458,17 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
         </div>
 
         {/* Modal Scrollable Body */}
-        <div className="p-6 overflow-y-auto flex-1 space-y-6 text-sm text-stone-200 leading-relaxed">
+        <div className="p-6 overflow-y-auto flex-1 space-y-6 text-sm text-stone-800 dark:text-stone-200 leading-relaxed">
           {/* TAB 1: OVERVIEW */}
           {activeTab === 'overview' && (
             <div className="space-y-6">
               {/* 1. Giới thiệu chung */}
               <div>
-                <h4 className="text-xs uppercase font-bold tracking-wider text-amber-400 mb-2.5 flex items-center gap-1.5">
-                  <Compass className="w-4 h-4 text-amber-400" />
+                <h4 className="text-xs uppercase font-bold tracking-wider text-amber-800 dark:text-amber-400 mb-2.5 flex items-center gap-1.5">
+                  <Compass className="w-4 h-4 text-amber-700 dark:text-amber-400" />
                   Giới thiệu chung & Tổng quan
                 </h4>
-                <div className="p-5 bg-[#060a08]/90 rounded-2xl border border-emerald-950 text-stone-200 leading-relaxed text-sm shadow-xs">
+                <div className="p-5 bg-stone-50 dark:bg-[#060a08]/90 rounded-2xl border border-stone-200 dark:border-emerald-950 text-stone-900 dark:text-stone-200 leading-relaxed text-sm shadow-xs">
                   <InternalLinkedText
                     text={destination.fullDescription}
                     destinations={allDestinations}
@@ -476,7 +476,7 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
                     onSelectDestination={onSelectRelated}
                     onNavigateToMap={() => onOpenDigitalMap?.(destination.id)}
                     onNavigateToItinerary={() => onOpenItineraryPlanner?.(destination)}
-                    linkClassName="underline decoration-amber-400/60 underline-offset-2 font-semibold text-amber-300 hover:text-amber-200 transition-colors"
+                    linkClassName="underline decoration-emerald-700/50 dark:decoration-amber-400/60 underline-offset-2 font-semibold text-emerald-900 hover:text-emerald-950 dark:text-amber-300 dark:hover:text-amber-200 transition-colors"
                   />
                 </div>
               </div>
@@ -484,11 +484,11 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
               {/* Lịch sử và giá trị văn hóa */}
               {destination.historicalValue && (
                 <div>
-                  <h4 className="text-xs uppercase font-bold tracking-wider text-amber-300 mb-2.5 flex items-center gap-1.5">
-                    <Bookmark className="w-4 h-4 text-amber-400" />
+                  <h4 className="text-xs uppercase font-bold tracking-wider text-amber-800 dark:text-amber-300 mb-2.5 flex items-center gap-1.5">
+                    <Bookmark className="w-4 h-4 text-amber-700 dark:text-amber-400" />
                     Lịch sử và giá trị văn hóa
                   </h4>
-                  <div className="p-5 bg-gradient-to-br from-[#191508] via-[#141005] to-[#0e0c03] rounded-2xl border border-amber-500/40 text-amber-100 leading-relaxed text-sm shadow-xs relative overflow-hidden">
+                  <div className="p-5 bg-amber-50/70 dark:bg-gradient-to-br dark:from-[#191508] dark:via-[#141005] dark:to-[#0e0c03] rounded-2xl border border-amber-300/80 dark:border-amber-500/40 text-stone-900 dark:text-amber-100 leading-relaxed text-sm shadow-xs relative overflow-hidden">
                     <InternalLinkedText
                       text={destination.historicalValue}
                       destinations={allDestinations}
@@ -496,7 +496,7 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
                       onSelectDestination={onSelectRelated}
                       onNavigateToMap={() => onOpenDigitalMap?.(destination.id)}
                       onNavigateToItinerary={() => onOpenItineraryPlanner?.(destination)}
-                      linkClassName="underline decoration-amber-300/60 underline-offset-2 font-semibold text-amber-300 hover:text-white transition-colors"
+                      linkClassName="underline decoration-amber-700/50 dark:decoration-amber-300/60 underline-offset-2 font-semibold text-amber-900 hover:text-amber-950 dark:text-amber-300 dark:hover:text-white transition-colors"
                     />
                   </div>
                 </div>
@@ -506,8 +506,8 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
               {combinedGallery.length > 0 && (
                 <div>
                   <div className="flex items-center justify-between mb-3">
-                    <h4 className="text-xs uppercase font-bold tracking-wider text-white flex items-center gap-1.5">
-                      <Camera className="w-4 h-4 text-amber-400" />
+                    <h4 className="text-xs uppercase font-bold tracking-wider text-stone-950 dark:text-white flex items-center gap-1.5">
+                      <Camera className="w-4 h-4 text-amber-700 dark:text-amber-400" />
                       Không gian cảnh sắc & Kiến trúc tiêu biểu
                     </h4>
                     <a
@@ -516,7 +516,7 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
                         e.preventDefault();
                         handleSelectModalTab('gallery');
                       }}
-                      className="text-xs font-semibold text-white hover:text-amber-300 inline-flex items-center gap-1 cursor-pointer"
+                      className="text-xs font-semibold text-emerald-900 hover:text-amber-800 dark:text-white dark:hover:text-amber-300 inline-flex items-center gap-1 cursor-pointer"
                     >
                       <span>Xem toàn bộ {combinedGallery.length} ảnh</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -578,11 +578,11 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
               {/* Không gian và điểm nổi bật */}
               {destination.spatialHighlights && destination.spatialHighlights.length > 0 && (
                 <div>
-                  <h4 className="text-xs uppercase font-bold tracking-wider text-white mb-2 flex items-center gap-1.5">
-                    <Sparkles className="w-4 h-4 text-amber-400" />
+                  <h4 className="text-xs uppercase font-bold tracking-wider text-stone-950 dark:text-white mb-2 flex items-center gap-1.5">
+                    <Sparkles className="w-4 h-4 text-amber-700 dark:text-amber-400" />
                     Không gian và điểm nổi bật
                   </h4>
-                  <div className="p-4 bg-emerald-50/60 rounded-xl border border-emerald-200/70 space-y-2.5">
+                  <div className="p-4 bg-emerald-50/70 rounded-xl border border-emerald-200/80 space-y-2.5">
                     {destination.spatialHighlights.map((point, idx) => (
                       <div key={idx} className="flex items-start gap-2.5 text-xs text-stone-800 leading-relaxed">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-700 mt-1.5 shrink-0" />
@@ -596,11 +596,11 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
               {/* Những địa điểm nổi bật (Tây Thiên) */}
               {destination.prominentSpots && destination.prominentSpots.length > 0 && (
                 <div>
-                  <h4 className="text-xs uppercase font-bold tracking-wider text-white mb-2 flex items-center gap-1.5">
-                    <Sparkles className="w-4 h-4 text-amber-400" />
+                  <h4 className="text-xs uppercase font-bold tracking-wider text-stone-950 dark:text-white mb-2 flex items-center gap-1.5">
+                    <Sparkles className="w-4 h-4 text-amber-700 dark:text-amber-400" />
                     Những địa điểm nổi bật
                   </h4>
-                  <div className="p-4 bg-emerald-50/60 rounded-xl border border-emerald-200/70 space-y-3">
+                  <div className="p-4 bg-emerald-50/70 rounded-xl border border-emerald-200/80 space-y-3">
                     {destination.prominentSpotsIntro && (
                       <p className="text-xs font-medium text-stone-800 italic mb-2">
                         {destination.prominentSpotsIntro}
@@ -621,11 +621,11 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
               {/* Cảnh quan và trải nghiệm */}
               {destination.landscapeExperience && (
                 <div>
-                  <h4 className="text-xs uppercase font-bold tracking-wider text-white mb-2 flex items-center gap-1.5">
-                    <Compass className="w-4 h-4 text-amber-400" />
+                  <h4 className="text-xs uppercase font-bold tracking-wider text-stone-950 dark:text-white mb-2 flex items-center gap-1.5">
+                    <Compass className="w-4 h-4 text-amber-700 dark:text-amber-400" />
                     Cảnh quan và trải nghiệm
                   </h4>
-                  <div className="p-4 bg-emerald-50/50 rounded-xl border border-emerald-200/70 text-stone-800 leading-relaxed text-sm">
+                  <div className="p-4 bg-emerald-50/60 rounded-xl border border-emerald-200/80 text-stone-800 leading-relaxed text-sm">
                     {destination.landscapeExperience}
                   </div>
                 </div>
@@ -634,11 +634,11 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
               {/* Ý nghĩa và sức hấp dẫn */}
               {destination.culturalSignificance && (
                 <div>
-                  <h4 className="text-xs uppercase font-bold tracking-wider text-white mb-2 flex items-center gap-1.5">
-                    <Sparkles className="w-4 h-4 text-amber-400" />
+                  <h4 className="text-xs uppercase font-bold tracking-wider text-stone-950 dark:text-white mb-2 flex items-center gap-1.5">
+                    <Sparkles className="w-4 h-4 text-amber-700 dark:text-amber-400" />
                     Ý nghĩa và sức hấp dẫn
                   </h4>
-                  <div className="p-4 bg-purple-50/50 rounded-xl border border-purple-200/70 text-stone-800 leading-relaxed text-sm">
+                  <div className="p-4 bg-purple-50/60 rounded-xl border border-purple-200/80 text-stone-800 leading-relaxed text-sm">
                     {destination.culturalSignificance}
                   </div>
                 </div>
@@ -647,11 +647,11 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
               {/* Thời điểm tham quan & Lưu ý dịch vụ */}
               {destination.visitingTimeNote && (
                 <div>
-                  <h4 className="text-xs uppercase font-bold tracking-wider text-white mb-2 flex items-center gap-1.5">
-                    <Calendar className="w-4 h-4 text-amber-400" />
+                  <h4 className="text-xs uppercase font-bold tracking-wider text-stone-950 dark:text-white mb-2 flex items-center gap-1.5">
+                    <Calendar className="w-4 h-4 text-amber-700 dark:text-amber-400" />
                     Thời điểm tham quan & Thông tin dịch vụ
                   </h4>
-                  <div className="p-4 bg-amber-50/50 rounded-xl border border-amber-200/70 text-stone-800 leading-relaxed text-sm">
+                  <div className="p-4 bg-amber-50/60 rounded-xl border border-amber-200/80 text-stone-800 leading-relaxed text-sm">
                     {destination.visitingTimeNote}
                   </div>
                 </div>
@@ -660,11 +660,11 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
               {/* Giá trị du lịch & Nghỉ dưỡng */}
               {destination.tourismValue && (
                 <div>
-                  <h4 className="text-xs uppercase font-bold tracking-wider text-white mb-2 flex items-center gap-1.5">
-                    <Sparkles className="w-4 h-4 text-amber-400" />
+                  <h4 className="text-xs uppercase font-bold tracking-wider text-stone-950 dark:text-white mb-2 flex items-center gap-1.5">
+                    <Sparkles className="w-4 h-4 text-amber-700 dark:text-amber-400" />
                     Giá trị du lịch & Nghỉ dưỡng
                   </h4>
-                  <div className="p-4 bg-sky-50/50 rounded-xl border border-sky-200/70 text-stone-800 leading-relaxed text-sm">
+                  <div className="p-4 bg-sky-50/60 rounded-xl border border-sky-200/80 text-stone-800 leading-relaxed text-sm">
                     {destination.tourismValue}
                   </div>
                 </div>
@@ -1078,7 +1078,7 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
           {/* TAB 3: ACTIVITIES */}
           {activeTab === 'activities' && (
             <div className="space-y-4">
-              <h4 className="text-xs uppercase font-bold tracking-wider text-white mb-2">
+              <h4 className="text-xs uppercase font-bold tracking-wider text-stone-950 dark:text-white mb-2">
                 Trải nghiệm du khách không nên bỏ lỡ
               </h4>
               <div className="divide-y divide-stone-100 bg-stone-50 rounded-xl border border-stone-200 p-2">
@@ -1129,9 +1129,9 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
 
               {/* Interactive Mini Leaflet Map */}
               <div className="space-y-2">
-                <div className="flex items-center justify-between text-xs text-stone-300 font-semibold px-1">
+                <div className="flex items-center justify-between text-xs text-stone-600 dark:text-stone-300 font-semibold px-1">
                   <span>Bản đồ vị trí tương tác (OpenStreetMap)</span>
-                  <span className="text-white font-bold">Thu phóng & Di chuyển tự do</span>
+                  <span className="text-stone-950 dark:text-white font-bold">Thu phóng & Di chuyển tự do</span>
                 </div>
                 <DestinationMiniMap destination={destination} />
               </div>
@@ -1185,9 +1185,9 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
 
           {/* Related Handbook Articles */}
           {relatedArticles.length > 0 && onOpenArticle && (
-            <div className="pt-4 border-t border-emerald-950/80">
-              <h4 className="text-xs font-bold text-amber-300 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
-                <BookOpen className="w-3.5 h-3.5 text-amber-400" />
+            <div className="pt-4 border-t border-stone-200 dark:border-emerald-950/80">
+              <h4 className="text-xs font-bold text-amber-800 dark:text-amber-300 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
+                <BookOpen className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" />
                 <span>Cẩm nang & Kinh nghiệm liên quan</span>
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -1199,17 +1199,17 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
                       e.preventDefault();
                       onOpenArticle(art.slug);
                     }}
-                    className="p-3 text-left bg-[#060a08]/90 hover:bg-emerald-950/70 rounded-xl border border-emerald-900/70 hover:border-amber-400/50 transition-colors cursor-pointer group flex flex-col justify-between gap-1.5"
+                    className="p-3 text-left bg-stone-50 hover:bg-emerald-50 dark:bg-[#060a08]/90 dark:hover:bg-emerald-950/70 rounded-xl border border-stone-200 hover:border-emerald-500/60 dark:border-emerald-900/70 dark:hover:border-amber-400/50 transition-colors cursor-pointer group flex flex-col justify-between gap-1.5"
                   >
                     <div>
-                      <div className="text-[10px] font-bold text-amber-400 uppercase tracking-wider">
+                      <div className="text-[10px] font-bold text-amber-800 dark:text-amber-400 uppercase tracking-wider">
                         {art.categoryLabel}
                       </div>
-                      <div className="text-xs font-bold text-stone-100 group-hover:text-amber-300 transition-colors mt-0.5 line-clamp-2">
+                      <div className="text-xs font-bold text-stone-950 group-hover:text-emerald-900 dark:text-stone-100 dark:group-hover:text-amber-300 transition-colors mt-0.5 line-clamp-2">
                         {art.title}
                       </div>
                     </div>
-                    <div className="text-[11px] text-stone-400 group-hover:text-amber-300 flex items-center gap-1">
+                    <div className="text-[11px] text-stone-600 group-hover:text-emerald-900 dark:text-stone-400 dark:group-hover:text-amber-300 flex items-center gap-1">
                       <span>Đọc cẩm nang</span>
                       <ArrowRight className="w-3 h-3" />
                     </div>
@@ -1221,8 +1221,8 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
 
           {/* Related Destinations */}
           {relatedDestinations.length > 0 && (
-            <div className="pt-4 border-t border-emerald-950/80">
-              <h4 className="text-xs font-bold text-stone-400 uppercase tracking-wider mb-2.5">
+            <div className="pt-4 border-t border-stone-200 dark:border-emerald-950/80">
+              <h4 className="text-xs font-bold text-stone-600 dark:text-stone-400 uppercase tracking-wider mb-2.5">
                 Khám phá các điểm đến khác tại Phú Thọ
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
@@ -1247,9 +1247,9 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
           )}
 
           {/* Verification Source & Date Footer */}
-          <div className="pt-3 border-t border-stone-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-stone-500">
+          <div className="pt-3 border-t border-stone-200 dark:border-emerald-950/80 flex flex-wrap items-center justify-between gap-2 text-[11px] text-stone-600 dark:text-stone-400">
             <div className="flex items-center gap-1.5">
-              <CheckCircle className="w-3.5 h-3.5 text-emerald-700" />
+              <CheckCircle className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
               <span>Nguồn xác minh: {destination.source}</span>
             </div>
             <div>Cập nhật: {destination.lastVerified}</div>
@@ -1257,14 +1257,14 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
         </div>
 
         {/* Modal Bottom Bar */}
-        <div className="p-4 bg-stone-50 border-t border-stone-200 flex items-center justify-between">
+        <div className="p-4 bg-stone-50 dark:bg-[#080f0c] border-t border-stone-200 dark:border-emerald-950 flex items-center justify-between">
           <a
             href={getDestinationHref(destination, 'gallery')}
             onClick={(e) => {
               e.preventDefault();
               handleSelectModalTab('gallery');
             }}
-            className="text-xs font-bold text-stone-900 hover:text-amber-600 hover:underline inline-flex items-center gap-1 cursor-pointer"
+            className="text-xs font-bold text-stone-950 dark:text-amber-300 hover:text-emerald-900 dark:hover:text-amber-200 hover:underline inline-flex items-center gap-1 cursor-pointer"
           >
             <Camera className="w-3.5 h-3.5" />
             <span>Xem bộ sưu tập {combinedGallery.length} góc cảnh đẹp</span>
@@ -1272,7 +1272,7 @@ export const DestinationDetailModal: React.FC<DestinationDetailModalProps> = ({
 
           <button
             onClick={onClose}
-            className="px-5 py-2 text-xs font-semibold text-stone-700 hover:text-stone-900 bg-white hover:bg-stone-100 border border-stone-300 rounded-lg transition-colors cursor-pointer"
+            className="px-5 py-2 text-xs font-semibold text-stone-800 hover:text-stone-950 bg-white hover:bg-stone-100 border border-stone-300 dark:text-stone-200 dark:hover:text-white dark:bg-stone-900 dark:hover:bg-stone-800 dark:border-stone-700 rounded-lg transition-colors cursor-pointer"
           >
             Đóng
           </button>

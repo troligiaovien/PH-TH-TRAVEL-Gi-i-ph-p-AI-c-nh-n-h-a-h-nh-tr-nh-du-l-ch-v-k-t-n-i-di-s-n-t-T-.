@@ -171,6 +171,10 @@ export interface AppUISettings {
   removeTextBg?: boolean;
   heroBgUrl?: string;
   heroBgOverlayOpacity?: number;
+  heroBgDarkUrl?: string;
+  heroBgDarkOverlayOpacity?: number;
+  heroBgLightUrl?: string;
+  heroBgLightOverlayOpacity?: number;
   logoUrl?: string;
   logoText?: string;
   logoHeight?: number;

@@ -106,9 +106,9 @@ export const ItinerariesSection: React.FC<ItinerariesSectionProps> = ({
   };
 
   return (
-    <section id="itineraries" className="min-h-screen bg-transparent pb-16">
+    <section id="itineraries" className="min-h-screen bg-[#f8f9f7] dark:bg-transparent pb-16 transition-colors duration-200">
       {/* Top Planner Mode Navigation Bar */}
-      <div className="bg-[#09120e]/95 backdrop-blur-md border-b border-emerald-950/90 sticky top-28 z-20 shadow-2xs">
+      <div className="bg-white/95 dark:bg-[#09120e]/95 backdrop-blur-md border-b border-stone-200 dark:border-emerald-950/90 sticky top-28 z-20 shadow-2xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <a
@@ -119,8 +119,8 @@ export const ItinerariesSection: React.FC<ItinerariesSectionProps> = ({
               }}
               className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all cursor-pointer ${
                 plannerMode === 'ai'
-                  ? 'bg-gradient-to-r from-emerald-900 to-emerald-950 text-amber-300 shadow-sm ring-1 ring-emerald-800'
-                  : 'bg-stone-900/90 text-stone-300 hover:text-white hover:bg-stone-800 border border-stone-800'
+                  ? 'bg-emerald-900 text-amber-200 dark:bg-gradient-to-r dark:from-emerald-900 dark:to-emerald-950 dark:text-amber-300 shadow-sm ring-1 ring-emerald-800'
+                  : 'bg-stone-100 text-stone-800 hover:text-stone-950 hover:bg-stone-200 border border-stone-200 dark:bg-stone-900/90 dark:text-stone-300 dark:hover:text-white dark:hover:bg-stone-800 dark:border-stone-800'
               }`}
             >
               <Sparkles className="w-4 h-4 text-amber-300 animate-pulse" />
@@ -138,8 +138,8 @@ export const ItinerariesSection: React.FC<ItinerariesSectionProps> = ({
               }}
               className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all cursor-pointer ${
                 plannerMode === 'curated'
-                  ? 'bg-gradient-to-r from-emerald-900 to-emerald-950 text-white shadow-sm ring-1 ring-emerald-800'
-                  : 'bg-stone-900/90 text-stone-300 hover:text-white hover:bg-stone-800 border border-stone-800'
+                  ? 'bg-emerald-900 text-amber-200 dark:bg-gradient-to-r dark:from-emerald-900 dark:to-emerald-950 dark:text-white shadow-sm ring-1 ring-emerald-800'
+                  : 'bg-stone-100 text-stone-800 hover:text-stone-950 hover:bg-stone-200 border border-stone-200 dark:bg-stone-900/90 dark:text-stone-300 dark:hover:text-white dark:hover:bg-stone-800 dark:border-stone-800'
               }`}
             >
               <BookMarked className="w-4 h-4" />
@@ -147,7 +147,7 @@ export const ItinerariesSection: React.FC<ItinerariesSectionProps> = ({
             </a>
           </div>
 
-          <div className="text-xs text-stone-400 hidden md:block">
+          <div className="text-xs text-stone-600 dark:text-stone-400 hidden md:block">
             {plannerMode === 'ai'
               ? 'Tùy chỉnh riêng cho gia đình, nhóm bạn & người cao tuổi'
               : `${SUGGESTED_ITINERARIES.length} Lịch trình mẫu định sẵn`}
@@ -168,25 +168,25 @@ export const ItinerariesSection: React.FC<ItinerariesSectionProps> = ({
           initialPrompt={initialPrompt}
         />
       ) : (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 text-stone-100">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 text-stone-950 dark:text-stone-100">
           {/* Header */}
           <div className="max-w-3xl mb-10">
-            <div className="flex items-center gap-2 text-xs font-semibold text-amber-400 uppercase tracking-wider mb-2">
+            <div className="flex items-center gap-2 text-xs font-semibold text-amber-800 dark:text-amber-400 uppercase tracking-wider mb-2">
               <span>Kế hoạch hành trình</span>
               <span aria-hidden="true">·</span>
               <span>Lịch trình mẫu tham khảo</span>
             </div>
-            <h2 className="text-3xl sm:text-4xl font-serif font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-100 via-amber-200 to-amber-400 tracking-tight">
+            <h2 className="text-3xl sm:text-4xl font-serif font-black text-stone-950 dark:text-transparent dark:bg-clip-text dark:bg-gradient-to-r dark:from-amber-100 dark:via-amber-200 dark:to-amber-400 tracking-tight">
               LỊCH TRÌNH KHÁM PHÁ GỢI Ý
             </h2>
-            <p className="mt-3 text-base text-stone-300 leading-relaxed">
+            <p className="mt-3 text-base text-stone-700 dark:text-stone-300 leading-relaxed">
               Các cung đường được thiết kế hợp lý theo cung đường di chuyển thực tế từ Hà Nội và trung tâm Việt Trì, tối ưu thời gian và phù hợp cho từng mục đích chuyến đi.
             </p>
           </div>
 
           {/* Filter Bar */}
-          <div className="flex flex-wrap items-center gap-2 mb-8 p-3.5 bg-[#0b1612]/95 rounded-2xl border border-emerald-900/80 shadow-2xl">
-            <span className="text-xs font-semibold text-amber-300 mr-2">Thời lượng:</span>
+          <div className="flex flex-wrap items-center gap-2 mb-8 p-3.5 bg-white dark:bg-[#0b1612]/95 rounded-2xl border border-stone-200 dark:border-emerald-900/80 shadow-sm dark:shadow-2xl">
+            <span className="text-xs font-semibold text-amber-800 dark:text-amber-300 mr-2">Thời lượng:</span>
             {[
               { id: 'all', label: 'Tất cả' },
               { id: '1_day', label: '1 Ngày' },
@@ -197,15 +197,15 @@ export const ItinerariesSection: React.FC<ItinerariesSectionProps> = ({
                 onClick={() => setActiveDuration(dur.id)}
                 className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
                   activeDuration === dur.id
-                    ? 'bg-gradient-to-r from-emerald-900 to-emerald-950 text-amber-300 border border-amber-400/50 shadow-xs font-bold'
-                    : 'bg-[#060a08] text-stone-300 hover:text-white border border-emerald-900/60'
+                    ? 'bg-emerald-900 text-amber-200 dark:bg-gradient-to-r dark:from-emerald-900 dark:to-emerald-950 dark:text-amber-300 border border-emerald-800 dark:border-amber-400/50 shadow-xs font-bold'
+                    : 'bg-stone-100 text-stone-800 hover:text-stone-950 hover:bg-stone-200 border border-stone-200 dark:bg-[#060a08] dark:text-stone-300 dark:hover:text-white dark:border-emerald-900/60'
                 }`}
               >
                 {dur.label}
               </button>
             ))}
 
-            <span className="text-xs font-semibold text-amber-300 ml-4 mr-2">Chủ đề:</span>
+            <span className="text-xs font-semibold text-amber-800 dark:text-amber-300 ml-4 mr-2">Chủ đề:</span>
             {[
               { id: 'all', label: 'Tất cả' },
               { id: 'culture', label: 'Lịch sử & Tâm linh' },
@@ -217,8 +217,8 @@ export const ItinerariesSection: React.FC<ItinerariesSectionProps> = ({
                 onClick={() => setActiveTheme(th.id)}
                 className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
                   activeTheme === th.id
-                    ? 'bg-gradient-to-r from-emerald-900 to-emerald-950 text-amber-300 border border-amber-400/50 shadow-xs font-bold'
-                    : 'bg-[#060a08] text-stone-300 hover:text-white border border-emerald-900/60'
+                    ? 'bg-emerald-900 text-amber-200 dark:bg-gradient-to-r dark:from-emerald-900 dark:to-emerald-950 dark:text-amber-300 border border-emerald-800 dark:border-amber-400/50 shadow-xs font-bold'
+                    : 'bg-stone-100 text-stone-800 hover:text-stone-950 hover:bg-stone-200 border border-stone-200 dark:bg-[#060a08] dark:text-stone-300 dark:hover:text-white dark:border-emerald-900/60'
                 }`}
               >
                 {th.label}
@@ -234,11 +234,11 @@ export const ItinerariesSection: React.FC<ItinerariesSectionProps> = ({
               return (
                 <div
                   key={itinerary.id}
-                  className="bg-gradient-to-b from-[#111d18] via-[#0d1713] to-[#090f0d] rounded-2xl border border-emerald-900/70 overflow-hidden shadow-2xl hover:border-amber-400/60 transition-all text-stone-100"
+                  className="bg-white dark:bg-gradient-to-b dark:from-[#111d18] dark:via-[#0d1713] dark:to-[#090f0d] rounded-2xl border border-stone-200 dark:border-emerald-900/70 overflow-hidden shadow-md dark:shadow-2xl hover:border-emerald-600/50 dark:hover:border-amber-400/60 transition-all text-stone-950 dark:text-stone-100"
                 >
                   {/* Header Summary Bar */}
                   <div
-                    className="p-6 cursor-pointer flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[#060a08]/85"
+                    className="p-6 cursor-pointer flex flex-col md:flex-row md:items-center justify-between gap-4 bg-stone-50 dark:bg-[#060a08]/85 border-b border-stone-100 dark:border-transparent"
                     onClick={() => {
                       const nextId = isExpanded ? '' : itinerary.id;
                       setExpandedItineraryId(nextId);
@@ -248,18 +248,18 @@ export const ItinerariesSection: React.FC<ItinerariesSectionProps> = ({
                     }}
                   >
                     <div className="space-y-1.5">
-                      <div className="flex items-center gap-2 text-xs text-stone-400 font-medium">
-                        <span className="text-amber-400 font-bold">{itinerary.durationLabel}</span>
-                        <span aria-hidden="true" className="text-stone-600">·</span>
+                      <div className="flex items-center gap-2 text-xs text-stone-600 dark:text-stone-400 font-medium">
+                        <span className="text-amber-800 dark:text-amber-400 font-bold">{itinerary.durationLabel}</span>
+                        <span aria-hidden="true" className="text-stone-300 dark:text-stone-600">·</span>
                         <span>{itinerary.themeLabel}</span>
-                        <span aria-hidden="true" className="text-stone-600">·</span>
-                        <span className="text-stone-300">{itinerary.suitableFor}</span>
+                        <span aria-hidden="true" className="text-stone-300 dark:text-stone-600">·</span>
+                        <span className="text-stone-800 dark:text-stone-300">{itinerary.suitableFor}</span>
                       </div>
 
-                      <h3 className="text-xl font-serif font-black text-stone-100">
+                      <h3 className="text-xl font-serif font-black text-stone-950 dark:text-stone-100">
                         {itinerary.title}
                       </h3>
-                      <p className="text-xs text-stone-300 line-clamp-1">{itinerary.tagline}</p>
+                      <p className="text-xs text-stone-700 dark:text-stone-300 line-clamp-1">{itinerary.tagline}</p>
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0">
@@ -268,7 +268,7 @@ export const ItinerariesSection: React.FC<ItinerariesSectionProps> = ({
                           e.stopPropagation();
                           handleCopyItinerary(itinerary);
                         }}
-                        className="px-3 py-1.5 text-xs font-semibold text-stone-700 bg-white hover:bg-stone-100 border border-stone-200 rounded-lg inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+                        className="px-3 py-1.5 text-xs font-semibold text-stone-900 bg-white hover:bg-stone-100 border border-stone-300 dark:text-stone-200 dark:bg-stone-900 dark:hover:bg-stone-800 dark:border-stone-700 rounded-lg inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
                       >
                         {copiedId === itinerary.id ? (
                           <>
@@ -284,7 +284,7 @@ export const ItinerariesSection: React.FC<ItinerariesSectionProps> = ({
                       </button>
 
                       <button
-                        className="px-3.5 py-1.5 text-xs font-semibold text-white bg-emerald-900/80 hover:bg-emerald-800 border border-emerald-700/60 rounded-lg inline-flex items-center gap-1 transition-colors cursor-pointer"
+                        className="px-3.5 py-1.5 text-xs font-semibold text-white bg-emerald-900 hover:bg-emerald-800 border border-emerald-800 dark:bg-emerald-900/80 dark:hover:bg-emerald-800 dark:border-emerald-700/60 rounded-lg inline-flex items-center gap-1 transition-colors cursor-pointer"
                       >
                         <span>{isExpanded ? 'Thu gọn' : 'Chi tiết các chặng'}</span>
                         <ChevronRight

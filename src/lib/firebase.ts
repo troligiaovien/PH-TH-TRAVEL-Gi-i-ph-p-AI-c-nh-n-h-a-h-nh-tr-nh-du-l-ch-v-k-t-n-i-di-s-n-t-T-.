@@ -1654,6 +1654,10 @@ export const DEFAULT_UI_SETTINGS: AppUISettings = {
   removeTextBg: true,
   heroBgUrl: '',
   heroBgOverlayOpacity: 65,
+  heroBgDarkUrl: '',
+  heroBgDarkOverlayOpacity: 65,
+  heroBgLightUrl: '',
+  heroBgLightOverlayOpacity: 65,
   logoUrl: '',
   logoText: 'PHU THO AI TRAVEL',
   logoHeight: 44,
@@ -1664,6 +1668,15 @@ export const DEFAULT_UI_SETTINGS: AppUISettings = {
 
 export function sanitizeUISettings(settings?: Partial<AppUISettings> | null): AppUISettings {
   const merged: AppUISettings = { ...DEFAULT_UI_SETTINGS, ...(settings || {}) };
+
+  // Migrate legacy single heroBgUrl to Dark Mode background when heroBgDarkUrl was not explicitly set
+  if (settings && settings.heroBgDarkUrl === undefined && settings.heroBgUrl?.trim()) {
+    merged.heroBgDarkUrl = settings.heroBgUrl.trim();
+  }
+  if (settings && settings.heroBgDarkOverlayOpacity === undefined && typeof settings.heroBgOverlayOpacity === 'number') {
+    merged.heroBgDarkOverlayOpacity = settings.heroBgOverlayOpacity;
+  }
+
   if (merged.heroTitle) {
     let title = merged.heroTitle
       .normalize('NFC')

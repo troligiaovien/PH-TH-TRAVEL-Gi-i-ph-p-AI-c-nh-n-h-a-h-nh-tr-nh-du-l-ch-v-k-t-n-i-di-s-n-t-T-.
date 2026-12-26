@@ -88,6 +88,26 @@ export default function App() {
   const [editingDestination, setEditingDestination] = useState<Destination | null | 'new'>(null);
   const [announcement, setAnnouncement] = useState<AppAnnouncement | null>(() => getCachedAnnouncement());
   const [uiSettings, setUiSettings] = useState<AppUISettings>(() => getInitialUISettings());
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    try {
+      return localStorage.getItem('phutho_theme') === 'light' ? 'light' : 'dark';
+    } catch {
+      return 'dark';
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+    try {
+      localStorage.setItem('phutho_theme', theme);
+    } catch {
+      // Ignore storage quota / privacy mode errors
+    }
+  }, [theme]);
+
+  const handleToggleTheme = () => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  };
 
   const isAdmin = isUserAdmin(currentUser?.email);
 
@@ -642,11 +662,11 @@ export default function App() {
     : null;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#070d0b] text-stone-100 selection:bg-amber-400 selection:text-stone-950 relative overflow-x-hidden">
+    <div className="min-h-screen flex flex-col bg-[#f8f9f7] dark:bg-[#070d0b] text-stone-950 dark:text-stone-100 selection:bg-amber-400 selection:text-stone-950 relative overflow-x-hidden transition-colors duration-200">
       {/* Radiant Imperial Heritage Ambient Glow Orbs */}
-      <div className="fixed top-0 left-1/4 w-[600px] h-[600px] bg-emerald-600/10 blur-[180px] pointer-events-none rounded-full -z-10" />
-      <div className="fixed top-1/3 right-10 w-[550px] h-[550px] bg-amber-500/10 blur-[180px] pointer-events-none rounded-full -z-10" />
-      <div className="fixed bottom-10 left-10 w-[600px] h-[600px] bg-emerald-700/10 blur-[200px] pointer-events-none rounded-full -z-10" />
+      <div className="fixed top-0 left-1/4 w-[600px] h-[600px] bg-emerald-300/15 dark:bg-emerald-600/10 blur-[180px] pointer-events-none rounded-full -z-10" />
+      <div className="fixed top-1/3 right-10 w-[550px] h-[550px] bg-amber-300/15 dark:bg-amber-500/10 blur-[180px] pointer-events-none rounded-full -z-10" />
+      <div className="fixed bottom-10 left-10 w-[600px] h-[600px] bg-emerald-300/15 dark:bg-emerald-700/10 blur-[200px] pointer-events-none rounded-full -z-10" />
 
       {/* System Announcement Banner if active */}
       <AnnouncementBanner
@@ -667,6 +687,8 @@ export default function App() {
         onOpenAdmin={() => setIsAdminDashboardOpen(true)}
         destinationsCount={destinations.length}
         uiSettings={uiSettings}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
       />
 
       {/* Main Content Area: Always renders full UI like when logged in */}
@@ -689,12 +711,13 @@ export default function App() {
             setIsAuthModalOpen(true);
           }}
           uiSettings={uiSettings}
+          theme={theme}
         />
 
-        {/* Elevated View Tabs Switcher Bar with Dark Depth Dock */}
-        <div className="bg-[#09120e]/95 backdrop-blur-xl border-b border-emerald-950/90 sticky top-16 z-30 shadow-[0_10px_35px_rgba(0,0,0,0.7)]">
+        {/* Elevated View Tabs Switcher Bar with Dual-Theme Depth Dock */}
+        <div className="bg-white/95 dark:bg-[#09120e]/95 backdrop-blur-xl border-b border-stone-200 dark:border-emerald-950/90 sticky top-16 z-30 shadow-[0_6px_24px_rgba(15,23,42,0.06)] dark:shadow-[0_10px_35px_rgba(0,0,0,0.7)] transition-colors duration-200">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between overflow-x-auto gap-4">
-            <nav aria-label="Điều hướng chuyên mục chính" className="flex items-center gap-1.5 p-1 bg-[#050907]/90 backdrop-blur-md rounded-2xl border border-emerald-900/70 shadow-inner shrink-0">
+            <nav aria-label="Điều hướng chuyên mục chính" className="flex items-center gap-1.5 p-1 bg-stone-100/95 dark:bg-[#050907]/90 backdrop-blur-md rounded-2xl border border-stone-200 dark:border-emerald-900/70 shadow-inner shrink-0">
               <a
                 href={getHomeHref()}
                 onClick={(e) => {
@@ -704,11 +727,11 @@ export default function App() {
                 data-cursor="Điểm đến"
                 className={`interactive-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
                   activeTab === 'destinations'
-                    ? 'bg-gradient-to-r from-emerald-900 via-emerald-850 to-emerald-900 text-amber-300 shadow-[0_2px_15px_rgba(16,185,129,0.35)] ring-1 ring-amber-400/60'
-                    : 'text-stone-400 hover:text-stone-100 hover:bg-stone-800/60'
+                    ? 'bg-emerald-900 text-amber-200 dark:bg-gradient-to-r dark:from-emerald-900 dark:via-emerald-850 dark:to-emerald-900 dark:text-amber-300 shadow-xs dark:shadow-[0_2px_15px_rgba(16,185,129,0.35)] ring-1 ring-emerald-800 dark:ring-amber-400/60'
+                    : 'text-stone-800 hover:text-stone-950 hover:bg-white dark:text-stone-400 dark:hover:text-stone-100 dark:hover:bg-stone-800/60'
                 }`}
               >
-                <Compass className={`w-3.5 h-3.5 ${activeTab === 'destinations' ? 'text-amber-400' : 'text-stone-400'}`} />
+                <Compass className={`w-3.5 h-3.5 ${activeTab === 'destinations' ? 'text-amber-300 dark:text-amber-400' : 'text-stone-600 dark:text-stone-400'}`} />
                 <span>{destinations.length} Điểm đến</span>
               </a>
 
@@ -721,11 +744,11 @@ export default function App() {
                 data-cursor="Bản đồ"
                 className={`interactive-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
                   activeTab === 'map'
-                    ? 'bg-gradient-to-r from-emerald-900 via-emerald-850 to-emerald-900 text-amber-300 shadow-[0_2px_15px_rgba(16,185,129,0.35)] ring-1 ring-amber-400/60'
-                    : 'text-stone-400 hover:text-stone-100 hover:bg-stone-800/60'
+                    ? 'bg-emerald-900 text-amber-200 dark:bg-gradient-to-r dark:from-emerald-900 dark:via-emerald-850 dark:to-emerald-900 dark:text-amber-300 shadow-xs dark:shadow-[0_2px_15px_rgba(16,185,129,0.35)] ring-1 ring-emerald-800 dark:ring-amber-400/60'
+                    : 'text-stone-800 hover:text-stone-950 hover:bg-white dark:text-stone-400 dark:hover:text-stone-100 dark:hover:bg-stone-800/60'
                 }`}
               >
-                <MapPin className={`w-3.5 h-3.5 ${activeTab === 'map' ? 'text-amber-400' : 'text-stone-400'}`} />
+                <MapPin className={`w-3.5 h-3.5 ${activeTab === 'map' ? 'text-amber-300 dark:text-amber-400' : 'text-stone-600 dark:text-stone-400'}`} />
                 <span>Bản đồ số & Chỉ đường</span>
                 {!currentUser && <Lock className="w-3 h-3 text-stone-500" />}
               </a>
@@ -739,11 +762,11 @@ export default function App() {
                 data-cursor="AI Lịch trình"
                 className={`interactive-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
                   activeTab === 'itineraries'
-                    ? 'bg-gradient-to-r from-emerald-900 via-emerald-850 to-emerald-900 text-amber-300 shadow-[0_2px_15px_rgba(16,185,129,0.35)] ring-1 ring-amber-400/60'
-                    : 'text-stone-400 hover:text-stone-100 hover:bg-stone-800/60'
+                    ? 'bg-emerald-900 text-amber-200 dark:bg-gradient-to-r dark:from-emerald-900 dark:via-emerald-850 dark:to-emerald-900 dark:text-amber-300 shadow-xs dark:shadow-[0_2px_15px_rgba(16,185,129,0.35)] ring-1 ring-emerald-800 dark:ring-amber-400/60'
+                    : 'text-stone-800 hover:text-stone-950 hover:bg-white dark:text-stone-400 dark:hover:text-stone-100 dark:hover:bg-stone-800/60'
                 }`}
               >
-                <Sparkles className="w-3.5 h-3.5 text-amber-400 animate-pulse" />
+                <Sparkles className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 animate-pulse" />
                 <span>AI Kiến tạo Lịch trình</span>
                 {!currentUser && <Lock className="w-3 h-3 text-stone-500" />}
               </a>
@@ -757,11 +780,11 @@ export default function App() {
                 data-cursor="Cẩm nang"
                 className={`interactive-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
                   activeTab === 'guide'
-                    ? 'bg-gradient-to-r from-emerald-900 via-emerald-850 to-emerald-900 text-amber-300 shadow-[0_2px_15px_rgba(16,185,129,0.35)] ring-1 ring-amber-400/60'
-                    : 'text-stone-400 hover:text-stone-100 hover:bg-stone-800/60'
+                    ? 'bg-emerald-900 text-amber-200 dark:bg-gradient-to-r dark:from-emerald-900 dark:via-emerald-850 dark:to-emerald-900 dark:text-amber-300 shadow-xs dark:shadow-[0_2px_15px_rgba(16,185,129,0.35)] ring-1 ring-emerald-800 dark:ring-amber-400/60'
+                    : 'text-stone-800 hover:text-stone-950 hover:bg-white dark:text-stone-400 dark:hover:text-stone-100 dark:hover:bg-stone-800/60'
                 }`}
               >
-                <BookOpen className={`w-3.5 h-3.5 ${activeTab === 'guide' ? 'text-amber-400' : 'text-stone-400'}`} />
+                <BookOpen className={`w-3.5 h-3.5 ${activeTab === 'guide' ? 'text-amber-300 dark:text-amber-400' : 'text-stone-600 dark:text-stone-400'}`} />
                 <span>Cẩm nang & Dự án</span>
                 {!currentUser && <Lock className="w-3 h-3 text-stone-500" />}
               </a>
@@ -780,15 +803,15 @@ export default function App() {
                   }
                 }}
                 data-cursor="360°"
-                className="interactive-btn px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 bg-gradient-to-r from-amber-500/20 via-amber-400/30 to-amber-500/20 hover:from-amber-400/40 hover:to-amber-300/50 text-amber-300 border border-amber-400/70 group shadow-[0_0_15px_rgba(245,158,11,0.25)] ml-0.5"
+                className="interactive-btn px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-400/80 dark:bg-gradient-to-r dark:from-amber-500/20 dark:via-amber-400/30 dark:to-amber-500/20 dark:hover:from-amber-400/40 dark:hover:to-amber-300/50 dark:text-amber-300 dark:border-amber-400/70 group shadow-2xs dark:shadow-[0_0_15px_rgba(245,158,11,0.25)] ml-0.5"
                 title={currentUser ? "Khám phá toàn cảnh 360 độ du lịch Phú Thọ" : "Khám phá toàn cảnh 360 độ du lịch Phú Thọ (Cần đăng nhập)"}
               >
-                <Compass className="w-3.5 h-3.5 text-amber-400 group-hover:rotate-90 transition-transform duration-500" />
+                <Compass className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 group-hover:rotate-90 transition-transform duration-500" />
                 <span>NGẮM PHÚ THỌ QUA 360°</span>
                 {currentUser ? (
                   <>
-                    <span className="text-[9px] bg-amber-400 text-stone-950 font-black px-1.5 py-0.2 rounded-full">VR</span>
-                    <ExternalLink className="w-3 h-3 text-amber-300 group-hover:text-amber-200" />
+                    <span className="text-[9px] bg-amber-500 dark:bg-amber-400 text-stone-950 font-black px-1.5 py-0.2 rounded-full">VR</span>
+                    <ExternalLink className="w-3 h-3 text-amber-700 dark:text-amber-300" />
                   </>
                 ) : (
                   <span className="text-[9px] bg-stone-900 text-amber-300 font-bold px-1.5 py-0.2 rounded-full flex items-center gap-0.5 border border-amber-400/30">
@@ -802,14 +825,14 @@ export default function App() {
               {isAdmin && (
                 <button
                   onClick={() => setIsAdminDashboardOpen(true)}
-                  className="px-2.5 py-1 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 text-amber-300 font-bold text-[11px] flex items-center gap-1.5 cursor-pointer border border-amber-400/40 transition-colors shadow-2xs"
+                  className="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-400/70 dark:bg-amber-400/20 dark:hover:bg-amber-400/30 dark:text-amber-300 font-bold text-[11px] flex items-center gap-1.5 cursor-pointer dark:border-amber-400/40 transition-colors shadow-2xs"
                 >
-                  <Shield className="w-3 h-3 text-amber-400" />
+                  <Shield className="w-3 h-3 text-amber-700 dark:text-amber-400" />
                   <span>Admin ({currentUser?.email?.split('@')[0]})</span>
                 </button>
               )}
-              <div className="text-[11px] text-stone-400 hidden lg:inline-flex items-center gap-1.5 font-medium">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block animate-pulse" />
+              <div className="text-[11px] text-stone-700 dark:text-stone-400 hidden lg:inline-flex items-center gap-1.5 font-medium">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400 inline-block animate-pulse" />
                 <span>Cổng thông tin Du lịch & Di sản Thông minh</span>
               </div>
             </div>

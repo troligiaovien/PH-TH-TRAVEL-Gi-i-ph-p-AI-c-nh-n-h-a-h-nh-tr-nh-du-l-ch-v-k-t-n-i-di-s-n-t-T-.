@@ -388,52 +388,52 @@ export const AITravelPlanner: React.FC<AITravelPlannerProps> = ({
   };
 
   return (
-    <div className="bg-gradient-to-b from-[#08100d] via-[#0b1612] to-[#070c0a] text-stone-100 py-10 print:bg-white print:py-0">
+    <div className="bg-gradient-to-b from-[#f8f9f7] via-white to-[#f2f5f2] dark:bg-gradient-to-b dark:from-[#08100d] dark:via-[#0b1612] dark:to-[#070c0a] text-stone-950 dark:text-stone-100 py-10 print:bg-white print:py-0 transition-colors duration-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         {/* ========================================================= */}
         {/* SECTION 1: HERO & BRANDING BANNER (No Print) */}
         {/* ========================================================= */}
-        <div className="print:hidden relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-950 via-emerald-900 to-stone-900 text-white p-6 sm:p-10 shadow-xl border border-emerald-800/40">
+        <div className="print:hidden relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-50/90 via-white to-amber-50/70 dark:from-emerald-950 dark:via-emerald-900 dark:to-stone-900 text-stone-950 dark:text-white p-6 sm:p-10 shadow-lg dark:shadow-xl border border-stone-200 dark:border-emerald-800/40">
           {/* Subtle Background Glow */}
-          <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none" />
-          <div className="absolute -bottom-24 -left-24 w-96 h-96 rounded-full bg-amber-500/10 blur-3xl pointer-events-none" />
+          <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-emerald-300/20 dark:bg-emerald-500/10 blur-3xl pointer-events-none" />
+          <div className="absolute -bottom-24 -left-24 w-96 h-96 rounded-full bg-amber-300/20 dark:bg-amber-500/10 blur-3xl pointer-events-none" />
 
           <div className="relative z-10 max-w-4xl space-y-4">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-800/60 border border-emerald-500/30 text-amber-300 text-xs font-semibold tracking-wide">
-              <Sparkles className="w-3.5 h-3.5 animate-spin" style={{ animationDuration: '4s' }} />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/90 border border-emerald-800/20 text-emerald-900 dark:bg-emerald-800/60 dark:border-emerald-500/30 dark:text-amber-300 text-xs font-semibold tracking-wide shadow-2xs">
+              <Sparkles className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300 animate-spin" style={{ animationDuration: '4s' }} />
               <span>PHU THO AI TRAVEL PLANNER · AI KIẾN TẠO HÀNH TRÌNH</span>
             </div>
 
-            <h1 className="text-3xl sm:text-5xl font-serif font-bold tracking-tight text-white leading-tight">
+            <h1 className="text-3xl sm:text-5xl font-serif font-bold tracking-tight text-stone-950 dark:text-white leading-tight">
               Bạn kể về chuyến đi mong muốn.
               <br />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-amber-200 to-emerald-200">
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-900 via-emerald-700 to-amber-700 dark:from-amber-300 dark:via-amber-200 dark:to-emerald-200">
                 AI biến ý tưởng thành hành trình thực tế.
               </span>
             </h1>
 
-            <p className="text-stone-300 text-sm sm:text-base leading-relaxed max-w-2xl">
+            <p className="text-stone-700 dark:text-stone-300 text-sm sm:text-base leading-relaxed max-w-2xl">
               Cá nhân hóa theo từng thành viên, tối ưu từng cung đường cao tốc CT05 & QL32, dự toán từng khoản chi và kiểm chứng 100% dữ liệu thực địa từ Ban Quản lý các danh thắng Phú Thọ.
             </p>
 
-            <div className="flex flex-wrap items-center gap-2 sm:gap-4 pt-2 text-xs text-white font-medium">
-              <span className="flex items-center gap-1 bg-white/10 px-2.5 py-1 rounded-lg backdrop-blur-xs">
-                <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
+            <div className="flex flex-wrap items-center gap-2 sm:gap-4 pt-2 text-xs text-stone-900 dark:text-white font-medium">
+              <span className="flex items-center gap-1 bg-white/90 border border-stone-200 dark:border-transparent dark:bg-white/10 px-2.5 py-1 rounded-lg backdrop-blur-xs shadow-2xs">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 dark:text-amber-400" />
                 Dữ liệu kiểm chứng 100%
               </span>
-              <span className="flex items-center gap-1 bg-white/10 px-2.5 py-1 rounded-lg backdrop-blur-xs">
-                <Car className="w-3.5 h-3.5 text-amber-400" />
+              <span className="flex items-center gap-1 bg-white/90 border border-stone-200 dark:border-transparent dark:bg-white/10 px-2.5 py-1 rounded-lg backdrop-blur-xs shadow-2xs">
+                <Car className="w-3.5 h-3.5 text-emerald-700 dark:text-amber-400" />
                 Chuẩn định tuyến đường bộ
               </span>
-              <span className="flex items-center gap-1 bg-white/10 px-2.5 py-1 rounded-lg backdrop-blur-xs">
-                <TrendingDown className="w-3.5 h-3.5 text-amber-400" />
+              <span className="flex items-center gap-1 bg-white/90 border border-stone-200 dark:border-transparent dark:bg-white/10 px-2.5 py-1 rounded-lg backdrop-blur-xs shadow-2xs">
+                <TrendingDown className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" />
                 Kiểm soát ngân sách sát thực tế
               </span>
 
               {savedPlans.length > 0 && (
                 <button
                   onClick={() => setShowSavedList(!showSavedList)}
-                  className="ml-auto flex items-center gap-1.5 text-amber-300 hover:text-white font-semibold underline underline-offset-4 cursor-pointer"
+                  className="ml-auto flex items-center gap-1.5 text-emerald-900 hover:text-emerald-950 dark:text-amber-300 dark:hover:text-white font-semibold underline underline-offset-4 cursor-pointer"
                 >
                   <Bookmark className="w-3.5 h-3.5" />
                   <span>Hành trình đã lưu ({savedPlans.length})</span>
@@ -509,10 +509,10 @@ export const AITravelPlanner: React.FC<AITravelPlannerProps> = ({
         {/* ========================================================= */}
         {/* SECTION 2: SMART PLANNER INPUT PANEL (No Print) */}
         {/* ========================================================= */}
-        <div className="print:hidden bg-gradient-to-b from-[#111d18] via-[#0d1713] to-[#090f0d] rounded-3xl border border-emerald-900/70 shadow-2xl p-6 sm:p-8 space-y-6 text-stone-100">
+        <div className="print:hidden bg-white dark:bg-gradient-to-b dark:from-[#111d18] dark:via-[#0d1713] dark:to-[#090f0d] rounded-3xl border border-stone-200 dark:border-emerald-900/70 shadow-lg dark:shadow-2xl p-6 sm:p-8 space-y-6 text-stone-950 dark:text-stone-100">
           {/* Conversational Prompt Box */}
           <div className="space-y-3">
-            <label className="block text-xs font-bold uppercase tracking-wider text-amber-400">
+            <label className="block text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-400">
               Nhập mô tả chuyến đi của bạn (hoặc chọn gợi ý bên dưới)
             </label>
 
@@ -522,7 +522,7 @@ export const AITravelPlanner: React.FC<AITravelPlannerProps> = ({
                 onChange={(e) => setPromptText(e.target.value)}
                 placeholder="Ví dụ: Tôi muốn đưa gia đình 5 người gồm ông bà lớn tuổi và bé 8 tuổi đi Phú Thọ 2 ngày 1 đêm. Đoàn thích cảnh đẹp thiên nhiên, ngâm khoáng nóng thư thái, muốn ăn các món ngon bản địa và ngân sách khoảng 6 triệu đồng..."
                 rows={3}
-                className="w-full p-4 pr-28 rounded-2xl border border-emerald-900/80 bg-[#060a08] focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 text-sm sm:text-base text-stone-100 placeholder-stone-500 resize-none shadow-2xs"
+                className="w-full p-4 pr-28 rounded-2xl border border-stone-300 dark:border-emerald-900/80 bg-stone-50 focus:bg-white dark:bg-[#060a08] focus:border-emerald-600 dark:focus:border-amber-400 focus:ring-2 focus:ring-emerald-600/20 dark:focus:ring-amber-400/20 text-sm sm:text-base text-stone-950 dark:text-stone-100 placeholder-stone-500 resize-none shadow-2xs"
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
                     handleGenerate();
@@ -533,7 +533,7 @@ export const AITravelPlanner: React.FC<AITravelPlannerProps> = ({
               <button
                 onClick={() => handleGenerate()}
                 disabled={isGenerating}
-                className="absolute right-3 bottom-3.5 px-4 py-2 bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 disabled:opacity-50 text-stone-950 rounded-xl text-xs sm:text-sm font-black flex items-center gap-2 shadow-lg transition-transform active:scale-95 cursor-pointer border border-amber-300"
+                className="absolute right-3 bottom-3.5 px-4 py-2 bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 disabled:opacity-50 text-stone-950 rounded-xl text-xs sm:text-sm font-black flex items-center gap-2 shadow-lg transition-transform active:scale-95 cursor-pointer border border-amber-400 dark:border-amber-300"
               >
                 {isGenerating ? (
                   <>
@@ -551,7 +551,7 @@ export const AITravelPlanner: React.FC<AITravelPlannerProps> = ({
 
             {/* Quick Inspiration Prompts Chips */}
             <div className="space-y-1.5">
-              <span className="text-[11px] font-semibold text-stone-400">Gợi ý nhanh theo nhu cầu phổ biến:</span>
+              <span className="text-[11px] font-semibold text-stone-600 dark:text-stone-400">Gợi ý nhanh theo nhu cầu phổ biến:</span>
               <div className="flex flex-wrap gap-2">
                 {QUICK_PROMPTS.map((prompt, idx) => (
                   <button
@@ -561,7 +561,7 @@ export const AITravelPlanner: React.FC<AITravelPlannerProps> = ({
                       handleGenerate(prompt);
                     }}
                     disabled={isGenerating}
-                    className="text-xs text-stone-200 bg-stone-900/80 hover:bg-stone-800 hover:text-amber-300 border border-emerald-900/80 px-3 py-1.5 rounded-xl transition-all cursor-pointer text-left shadow-2xs"
+                    className="text-xs text-stone-800 bg-stone-100 hover:bg-emerald-50 hover:text-emerald-950 border border-stone-200 hover:border-emerald-400 dark:text-stone-200 dark:bg-stone-900/80 dark:hover:bg-stone-800 dark:hover:text-amber-300 dark:border-emerald-900/80 px-3 py-1.5 rounded-xl transition-all cursor-pointer text-left shadow-2xs"
                   >
                     ✨ {prompt}
                   </button>
@@ -571,10 +571,10 @@ export const AITravelPlanner: React.FC<AITravelPlannerProps> = ({
           </div>
 
           {/* Toggle Advanced Parameters Form */}
-          <div className="pt-2 border-t border-emerald-950 flex items-center justify-between">
+          <div className="pt-2 border-t border-stone-200 dark:border-emerald-950 flex items-center justify-between">
             <button
               onClick={() => setShowAdvancedForm(!showAdvancedForm)}
-              className="text-xs font-bold text-amber-300 hover:text-amber-200 flex items-center gap-1.5 cursor-pointer"
+              className="text-xs font-bold text-emerald-900 hover:text-emerald-950 dark:text-amber-300 dark:hover:text-amber-200 flex items-center gap-1.5 cursor-pointer"
             >
               <SlidersHorizontal className="w-3.5 h-3.5" />
               <span>
@@ -583,14 +583,14 @@ export const AITravelPlanner: React.FC<AITravelPlannerProps> = ({
               {showAdvancedForm ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
             </button>
 
-            <span className="text-[11px] text-stone-400 hidden sm:inline">
+            <span className="text-[11px] text-stone-600 dark:text-stone-400 hidden sm:inline">
               Nhấn Ctrl + Enter để khởi tạo nhanh
             </span>
           </div>
 
           {/* Advanced Form Collapsible Section */}
           {showAdvancedForm && (
-            <div className="pt-4 border-t border-stone-200 space-y-6 animate-in slide-in-from-top-2 text-xs sm:text-sm">
+            <div className="p-4 sm:p-5 rounded-2xl bg-stone-50 border border-stone-200 text-stone-900 space-y-6 animate-in slide-in-from-top-2 text-xs sm:text-sm">
               {/* Row 1: Departure & Duration */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>

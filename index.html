@@ -29,6 +29,16 @@
           }
         }
       } catch (e) {}
+      try {
+        var _savedTheme = localStorage.getItem('phutho_theme');
+        if (_savedTheme === 'light') {
+          document.documentElement.classList.remove('dark');
+        } else {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {
+        document.documentElement.classList.add('dark');
+      }
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700;800;900&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&family=Cormorant+Upright:wght@300;400;500;600;700&family=Lexend:wght@300;400;500;600;700;800&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500;1,600;1,700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -64,7 +74,7 @@
       }, true);
     </script>
   </head>
-  <body class="bg-[#070d0b] text-stone-100 antialiased selection:bg-amber-400 selection:text-stone-950">
+  <body class="bg-[#f8f9f7] dark:bg-[#070d0b] text-stone-950 dark:text-stone-100 antialiased selection:bg-amber-400 selection:text-stone-950 transition-colors duration-200">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

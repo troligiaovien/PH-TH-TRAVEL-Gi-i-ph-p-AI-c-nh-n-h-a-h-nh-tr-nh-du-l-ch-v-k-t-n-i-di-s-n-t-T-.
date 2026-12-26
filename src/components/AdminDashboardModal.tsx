@@ -38,7 +38,9 @@ import {
   Zap,
   CheckCheck,
   AlertCircle,
-  Lock
+  Lock,
+  Sun,
+  Moon
 } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import {
@@ -161,6 +163,78 @@ function compressImageToDataUrl(
         } catch {
           resolve(canvas.toDataURL('image/png'));
         }
+      };
+      img.onerror = reject;
+      img.src = e.target?.result as string;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+/**
+ * Compress full-bleed hero cover images to compact WebP/JPEG so both dark & light
+ * backgrounds (plus logo) fit comfortably inside Firestore's 1MB document limit.
+ */
+function compressHeroBgToDataUrl(
+  file: File,
+  maxWidth = 1440,
+  maxHeight = 810,
+  maxBytes = 280 * 1024
+): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        let width = img.width;
+        let height = img.height;
+        if (width > maxWidth) {
+          height = Math.round((height * maxWidth) / width);
+          width = maxWidth;
+        }
+        if (height > maxHeight) {
+          width = Math.round((width * maxHeight) / height);
+          height = maxHeight;
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(e.target?.result as string);
+          return;
+        }
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, 0, 0, width, height);
+
+        const qualities = [0.8, 0.68, 0.56, 0.45];
+        let result = '';
+        for (const q of qualities) {
+          result = canvas.toDataURL('image/webp', q);
+          if (!result.startsWith('data:image/webp')) {
+            result = canvas.toDataURL('image/jpeg', q);
+          }
+          if (result.length <= maxBytes) break;
+        }
+        if (result.length > maxBytes) {
+          // Downscale once more if image is exceptionally noisy/detailed
+          const smallCanvas = document.createElement('canvas');
+          smallCanvas.width = Math.round(width * 0.75);
+          smallCanvas.height = Math.round(height * 0.75);
+          const sCtx = smallCanvas.getContext('2d');
+          if (sCtx) {
+            sCtx.imageSmoothingEnabled = true;
+            sCtx.imageSmoothingQuality = 'high';
+            sCtx.drawImage(img, 0, 0, smallCanvas.width, smallCanvas.height);
+            result = smallCanvas.toDataURL('image/webp', 0.62);
+            if (!result.startsWith('data:image/webp')) {
+              result = smallCanvas.toDataURL('image/jpeg', 0.62);
+            }
+          }
+        }
+        resolve(result);
       };
       img.onerror = reject;
       img.src = e.target?.result as string;
@@ -472,7 +546,8 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
   });
   const [savingUi, setSavingUi] = useState(false);
   const [isProcessingLogo, setIsProcessingLogo] = useState(false);
-  const [isProcessingBg, setIsProcessingBg] = useState(false);
+  const [isProcessingDarkBg, setIsProcessingDarkBg] = useState(false);
+  const [isProcessingLightBg, setIsProcessingLightBg] = useState(false);
 
   // Sync state if uiSettings prop updates from cloud
   React.useEffect(() => {
@@ -556,20 +631,33 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
     }
   };
 
-  const handleHeroBgFileUpload = async (file: File) => {
+  const handleHeroBgFileUpload = async (file: File, target: 'dark' | 'light') => {
     if (!file.type.startsWith('image/')) {
       onShowToast('Vui lòng chọn tệp hình ảnh (PNG, JPG, WebP)', 'error');
       return;
     }
-    setIsProcessingBg(true);
+    const setProcessing = target === 'dark' ? setIsProcessingDarkBg : setIsProcessingLightBg;
+    setProcessing(true);
     try {
-      const compressed = await compressImageToDataUrl(file, 1600, 900, 0.85);
-      setUiForm((prev) => ({ ...prev, heroBgUrl: compressed }));
-      onShowToast('Đã nạp ảnh nền bìa thành công! Hãy nhấn "Lưu Giao Diện" bên dưới.', 'success');
+      const compressed = await compressHeroBgToDataUrl(file);
+      if (target === 'dark') {
+        setUiForm((prev) => ({
+          ...prev,
+          heroBgDarkUrl: compressed,
+          heroBgUrl: compressed,
+        }));
+        onShowToast('Đã nạp ảnh nền bìa GIAO DIỆN TỐI! Hãy nhấn "Lưu Giao Diện" bên dưới.', 'success');
+      } else {
+        setUiForm((prev) => ({
+          ...prev,
+          heroBgLightUrl: compressed,
+        }));
+        onShowToast('Đã nạp ảnh nền bìa GIAO DIỆN SÁNG! Hãy nhấn "Lưu Giao Diện" bên dưới.', 'success');
+      }
     } catch (err: any) {
       onShowToast(`Lỗi xử lý ảnh nền: ${err.message || err}`, 'error');
     } finally {
-      setIsProcessingBg(false);
+      setProcessing(false);
     }
   };
 
@@ -577,7 +665,13 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
     e.preventDefault();
     setSavingUi(true);
     try {
-      const saved = await saveAppUISettings(uiForm, currentUser?.email || 'admin');
+      const payload: AppUISettings = {
+        ...uiForm,
+        // Keep legacy heroBgUrl aligned with dark mode background so cleared images never resurrect
+        heroBgUrl: uiForm.heroBgDarkUrl || '',
+        heroBgOverlayOpacity: uiForm.heroBgDarkOverlayOpacity ?? uiForm.heroBgOverlayOpacity ?? 65,
+      };
+      const saved = await saveAppUISettings(payload, currentUser?.email || 'admin');
       if (onUpdateUISettings) {
         onUpdateUISettings(saved);
       }
@@ -2285,32 +2379,84 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                 </div>
               </div>
 
-              {/* SECTION 2: ẢNH NỀN BÌA (HERO COVER BACKGROUND) */}
-              <div className="p-5 bg-stone-50 border border-stone-200 rounded-2xl space-y-4">
+              {/* SECTION 2: ẢNH NỀN BÌA (HERO COVER BACKGROUND - TÁCH RIÊNG TỐI & SÁNG) */}
+              <div className="p-5 bg-stone-50 border border-stone-200 rounded-2xl space-y-5">
                 <div>
                   <h5 className="text-xs font-bold uppercase tracking-wider text-stone-900 flex items-center gap-2">
                     <SlidersHorizontal className="w-4 h-4 text-emerald-800" />
                     2. Ảnh Nền Bìa Trang Chủ (Hero Cover Background)
                   </h5>
-                  <p className="text-[11px] text-stone-500">
-                    Tải ảnh phong cảnh độ nét cao từ máy tính hoặc chọn các danh thắng biểu trưng. Hệ thống tự động nén tối ưu, không giật lag.
+                  <p className="text-[11px] text-stone-500 mt-0.5">
+                    Cấu hình riêng biệt ảnh nền cho <strong className="text-stone-700">Giao diện tối</strong> và <strong className="text-stone-700">Giao diện sáng</strong> để màu sắc và chữ luôn hài hòa, dễ đọc trên từng chế độ. Hệ thống tự động nén tối ưu (WebP/JPEG).
                   </p>
                 </div>
 
-                <div className="space-y-4">
-                  {/* File upload or URL */}
+                {/* 2A: ẢNH NỀN KHI GIAO DIỆN TỐI */}
+                <div className="p-4 bg-[#0c1411] border border-emerald-900/70 rounded-2xl space-y-4 text-stone-100 shadow-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-emerald-900/60">
+                    <div className="flex items-center gap-2">
+                      <span className="w-7 h-7 rounded-lg bg-emerald-900/80 border border-amber-400/30 flex items-center justify-center shrink-0">
+                        <Moon className="w-3.5 h-3.5 text-amber-300" />
+                      </span>
+                      <div>
+                        <h6 className="text-xs font-bold text-amber-300 tracking-wide">
+                          Ảnh nền khi giao diện tối
+                        </h6>
+                        <p className="text-[10px] text-stone-400">
+                          Hiển thị khi người dùng chọn chế độ Tối (chữ sáng vàng/trắng trên lớp phủ tối)
+                        </p>
+                      </div>
+                    </div>
+                    {uiForm.heroBgDarkUrl ? (
+                      <span className="text-[10px] font-semibold text-emerald-300 bg-emerald-950/90 border border-emerald-700/60 px-2 py-0.5 rounded-full">
+                        Đã chọn ảnh riêng
+                      </span>
+                    ) : (
+                      <span className="text-[10px] font-medium text-stone-400 bg-stone-900 border border-stone-700 px-2 py-0.5 rounded-full">
+                        Dùng nền gradient tối mặc định
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Mini Live Preview (Dark) */}
+                  <div className="relative h-24 rounded-xl overflow-hidden border border-stone-800 bg-gradient-to-b from-stone-950 via-emerald-950/85 to-stone-900 flex items-center justify-center text-center px-4">
+                    {uiForm.heroBgDarkUrl && (
+                      <>
+                        <img
+                          src={uiForm.heroBgDarkUrl}
+                          alt="Xem trước nền tối"
+                          className="absolute inset-0 w-full h-full object-cover"
+                        />
+                        <div
+                          className="absolute inset-0 bg-stone-950 transition-opacity duration-200"
+                          style={{ opacity: (uiForm.heroBgDarkOverlayOpacity ?? 65) / 100 }}
+                        />
+                      </>
+                    )}
+                    <div className="relative z-10 space-y-0.5">
+                      <div className="text-sm font-serif italic font-bold text-amber-200 drop-shadow">
+                        Chạm miền di sản
+                      </div>
+                      <div className="text-[10px] text-stone-200/90">
+                        Xem trước giao diện tối · Lớp phủ tối {uiForm.heroBgDarkOverlayOpacity ?? 65}%
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Upload & URL (Dark) */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
-                    <label className="px-4 py-2.5 bg-emerald-950 hover:bg-emerald-900 text-stone-100 text-xs font-semibold rounded-xl flex items-center justify-center gap-2 cursor-pointer transition-colors shadow-xs border border-emerald-800">
-                      <UploadCloud className="w-4 h-4 text-amber-400" />
-                      <span>{isProcessingBg ? 'Đang tối ưu ảnh nền...' : 'Tải ảnh nền bìa từ máy tính'}</span>
+                    <label className="px-4 py-2.5 bg-emerald-900 hover:bg-emerald-800 text-amber-200 text-xs font-semibold rounded-xl flex items-center justify-center gap-2 cursor-pointer transition-colors border border-emerald-700">
+                      <UploadCloud className="w-4 h-4 text-amber-300" />
+                      <span>{isProcessingDarkBg ? 'Đang tối ưu ảnh...' : 'Tải ảnh nền tối từ máy tính'}</span>
                       <input
                         type="file"
                         accept="image/*"
-                        disabled={isProcessingBg}
+                        disabled={isProcessingDarkBg}
                         className="hidden"
                         onChange={(e) => {
                           const file = e.target.files?.[0];
-                          if (file) handleHeroBgFileUpload(file);
+                          if (file) handleHeroBgFileUpload(file, 'dark');
+                          e.target.value = '';
                         }}
                       />
                     </label>
@@ -2318,17 +2464,29 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                     <div className="flex items-center gap-2">
                       <input
                         type="url"
-                        value={uiForm.heroBgUrl || ''}
-                        onChange={(e) => setUiForm((prev) => ({ ...prev, heroBgUrl: e.target.value }))}
-                        placeholder="Dán link ảnh nền bìa online..."
-                        className="w-full text-xs px-3 py-2 bg-white border border-stone-300 rounded-lg focus:outline-none focus:border-amber-500 font-mono"
+                        value={uiForm.heroBgDarkUrl || ''}
+                        onChange={(e) =>
+                          setUiForm((prev) => ({
+                            ...prev,
+                            heroBgDarkUrl: e.target.value,
+                            heroBgUrl: e.target.value,
+                          }))
+                        }
+                        placeholder="Dán link ảnh nền tối online..."
+                        className="w-full text-xs px-3 py-2 bg-stone-900 border border-stone-700 text-stone-100 placeholder:text-stone-500 rounded-lg focus:outline-none focus:border-amber-400 font-mono"
                       />
-                      {uiForm.heroBgUrl && (
+                      {uiForm.heroBgDarkUrl && (
                         <button
                           type="button"
-                          onClick={() => setUiForm((prev) => ({ ...prev, heroBgUrl: '' }))}
-                          className="px-2.5 py-2 text-xs text-red-600 hover:bg-red-50 rounded-lg border border-red-200 shrink-0 cursor-pointer"
-                          title="Bỏ ảnh nền"
+                          onClick={() =>
+                            setUiForm((prev) => ({
+                              ...prev,
+                              heroBgDarkUrl: '',
+                              heroBgUrl: '',
+                            }))
+                          }
+                          className="px-2.5 py-2 text-xs text-rose-300 hover:bg-rose-950/60 rounded-lg border border-rose-500/40 shrink-0 cursor-pointer"
+                          title="Xóa ảnh nền giao diện tối"
                         >
                           Xóa
                         </button>
@@ -2336,57 +2494,60 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                     </div>
                   </div>
 
-                  {/* Curated Landmarks Presets */}
+                  {/* Presets (Dark) */}
                   <div>
-                    <label className="block text-xs font-semibold text-stone-700 mb-2">
-                      Gợi ý ảnh bìa tiêu biểu Phú Thọ:
+                    <label className="block text-[11px] font-semibold text-stone-300 mb-2">
+                      Gợi ý nhanh cho nền tối:
                     </label>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                       {HERO_BG_PRESETS.map((preset, idx) => (
                         <button
-                          key={idx}
+                          key={`dark-${idx}`}
                           type="button"
-                          onClick={() => setUiForm((prev) => ({ ...prev, heroBgUrl: preset.url }))}
-                          className={`p-2.5 text-left rounded-xl border transition-all cursor-pointer relative overflow-hidden group ${
-                            uiForm.heroBgUrl === preset.url
-                              ? 'border-amber-500 bg-amber-50/80 ring-2 ring-amber-400/50'
-                              : 'border-stone-200 bg-white hover:border-emerald-500'
+                          onClick={() =>
+                            setUiForm((prev) => ({
+                              ...prev,
+                              heroBgDarkUrl: preset.url,
+                              heroBgUrl: preset.url,
+                            }))
+                          }
+                          className={`p-2 text-left rounded-xl border transition-all cursor-pointer relative overflow-hidden group ${
+                            uiForm.heroBgDarkUrl === preset.url
+                              ? 'border-amber-400 bg-emerald-950 ring-1 ring-amber-400/60'
+                              : 'border-stone-800 bg-stone-900/80 hover:border-emerald-600'
                           }`}
                         >
-                          <div className="h-14 rounded-lg overflow-hidden mb-2 relative bg-stone-900">
+                          <div className="h-12 rounded-lg overflow-hidden mb-1.5 relative bg-stone-950">
                             <img
                               src={preset.url}
                               alt={preset.name}
                               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                             />
-                            {uiForm.heroBgUrl === preset.url && (
+                            {uiForm.heroBgDarkUrl === preset.url && (
                               <div className="absolute top-1 right-1 w-4 h-4 bg-amber-400 rounded-full flex items-center justify-center">
                                 <Check className="w-2.5 h-2.5 text-stone-950 font-bold" />
                               </div>
                             )}
                           </div>
-                          <div className="text-[11px] font-bold text-stone-900 truncate">
+                          <div className="text-[10px] font-bold text-stone-100 truncate">
                             {preset.name}
-                          </div>
-                          <div className="text-[10px] text-stone-500 truncate">
-                            {preset.desc}
                           </div>
                         </button>
                       ))}
                     </div>
                   </div>
 
-                  {/* Overlay Opacity Slider */}
-                  <div className="p-3 bg-white border border-stone-200 rounded-xl space-y-2">
-                    <div className="flex items-center justify-between">
-                      <label className="text-xs font-semibold text-stone-800 flex items-center gap-1.5">
-                        <span>Độ tối lớp phủ nền bìa (Dark Overlay):</span>
-                        <strong className="text-emerald-900 font-mono">
-                          {uiForm.heroBgOverlayOpacity ?? 65}%
+                  {/* Overlay Slider (Dark) */}
+                  <div className="p-3 bg-stone-900/80 border border-stone-800 rounded-xl space-y-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-1">
+                      <label className="text-[11px] font-semibold text-stone-200 flex items-center gap-1.5">
+                        <span>Độ tối lớp phủ nền tối:</span>
+                        <strong className="text-amber-300 font-mono">
+                          {uiForm.heroBgDarkOverlayOpacity ?? 65}%
                         </strong>
                       </label>
-                      <span className="text-[11px] text-stone-500">
-                        (Khuyên dùng 60% - 75% để chữ nổi rõ nét)
+                      <span className="text-[10px] text-stone-400">
+                        Khuyên dùng 60% – 75% để chữ sáng nổi bật
                       </span>
                     </div>
                     <input
@@ -2394,14 +2555,188 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                       min="20"
                       max="90"
                       step="5"
-                      value={uiForm.heroBgOverlayOpacity ?? 65}
+                      value={uiForm.heroBgDarkOverlayOpacity ?? 65}
                       onChange={(e) =>
                         setUiForm((prev) => ({
                           ...prev,
-                          heroBgOverlayOpacity: parseInt(e.target.value, 10)
+                          heroBgDarkOverlayOpacity: parseInt(e.target.value, 10),
+                          heroBgOverlayOpacity: parseInt(e.target.value, 10),
                         }))
                       }
-                      className="w-full accent-emerald-800 cursor-pointer"
+                      className="w-full accent-amber-400 cursor-pointer"
+                    />
+                  </div>
+                </div>
+
+                {/* 2B: ẢNH NỀN KHI GIAO DIỆN SÁNG */}
+                <div className="p-4 bg-white border border-stone-200 rounded-2xl space-y-4 text-stone-900 shadow-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-stone-200">
+                    <div className="flex items-center gap-2">
+                      <span className="w-7 h-7 rounded-lg bg-amber-50 border border-amber-300/80 flex items-center justify-center shrink-0">
+                        <Sun className="w-3.5 h-3.5 text-amber-700" />
+                      </span>
+                      <div>
+                        <h6 className="text-xs font-bold text-stone-950 tracking-wide">
+                          Ảnh nền khi giao diện sáng
+                        </h6>
+                        <p className="text-[10px] text-stone-500">
+                          Hiển thị khi người dùng chọn chế độ Sáng (chữ đen đậm trên lớp phủ trắng sáng dịu)
+                        </p>
+                      </div>
+                    </div>
+                    {uiForm.heroBgLightUrl ? (
+                      <span className="text-[10px] font-semibold text-emerald-900 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                        Đã chọn ảnh riêng
+                      </span>
+                    ) : (
+                      <span className="text-[10px] font-medium text-stone-500 bg-stone-100 border border-stone-200 px-2 py-0.5 rounded-full">
+                        Dùng nền sáng mặc định
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Mini Live Preview (Light) */}
+                  <div className="relative h-24 rounded-xl overflow-hidden border border-stone-200 bg-gradient-to-b from-white via-[#f1f6f3] to-[#f8f9f7] flex items-center justify-center text-center px-4">
+                    {uiForm.heroBgLightUrl && (
+                      <>
+                        <img
+                          src={uiForm.heroBgLightUrl}
+                          alt="Xem trước nền sáng"
+                          className="absolute inset-0 w-full h-full object-cover"
+                        />
+                        <div
+                          className="absolute inset-0 bg-[#f8f9f7] transition-opacity duration-200"
+                          style={{ opacity: (uiForm.heroBgLightOverlayOpacity ?? 65) / 100 }}
+                        />
+                      </>
+                    )}
+                    <div className="relative z-10 space-y-0.5">
+                      <div className="text-sm font-serif italic font-bold text-stone-950">
+                        Chạm miền di sản
+                      </div>
+                      <div className="text-[10px] text-stone-700 font-medium">
+                        Xem trước giao diện sáng · Lớp phủ sáng {uiForm.heroBgLightOverlayOpacity ?? 65}%
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Upload & URL (Light) */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                    <label className="px-4 py-2.5 bg-amber-50 hover:bg-amber-100 text-stone-950 text-xs font-semibold rounded-xl flex items-center justify-center gap-2 cursor-pointer transition-colors border border-amber-300 shadow-2xs">
+                      <UploadCloud className="w-4 h-4 text-amber-700" />
+                      <span>{isProcessingLightBg ? 'Đang tối ưu ảnh...' : 'Tải ảnh nền sáng từ máy tính'}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        disabled={isProcessingLightBg}
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) handleHeroBgFileUpload(file, 'light');
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="url"
+                        value={uiForm.heroBgLightUrl || ''}
+                        onChange={(e) =>
+                          setUiForm((prev) => ({
+                            ...prev,
+                            heroBgLightUrl: e.target.value,
+                          }))
+                        }
+                        placeholder="Dán link ảnh nền sáng online..."
+                        className="w-full text-xs px-3 py-2 bg-stone-50 border border-stone-300 text-stone-900 placeholder:text-stone-400 rounded-lg focus:outline-none focus:border-emerald-600 font-mono"
+                      />
+                      {uiForm.heroBgLightUrl && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setUiForm((prev) => ({
+                              ...prev,
+                              heroBgLightUrl: '',
+                            }))
+                          }
+                          className="px-2.5 py-2 text-xs text-red-600 hover:bg-red-50 rounded-lg border border-red-200 shrink-0 cursor-pointer"
+                          title="Xóa ảnh nền giao diện sáng"
+                        >
+                          Xóa
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Presets (Light) */}
+                  <div>
+                    <label className="block text-[11px] font-semibold text-stone-700 mb-2">
+                      Gợi ý nhanh cho nền sáng:
+                    </label>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      {HERO_BG_PRESETS.map((preset, idx) => (
+                        <button
+                          key={`light-${idx}`}
+                          type="button"
+                          onClick={() =>
+                            setUiForm((prev) => ({
+                              ...prev,
+                              heroBgLightUrl: preset.url,
+                            }))
+                          }
+                          className={`p-2 text-left rounded-xl border transition-all cursor-pointer relative overflow-hidden group ${
+                            uiForm.heroBgLightUrl === preset.url
+                              ? 'border-emerald-600 bg-emerald-50 ring-1 ring-emerald-500/50'
+                              : 'border-stone-200 bg-stone-50 hover:border-amber-400'
+                          }`}
+                        >
+                          <div className="h-12 rounded-lg overflow-hidden mb-1.5 relative bg-stone-200">
+                            <img
+                              src={preset.url}
+                              alt={preset.name}
+                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                            />
+                            {uiForm.heroBgLightUrl === preset.url && (
+                              <div className="absolute top-1 right-1 w-4 h-4 bg-emerald-600 rounded-full flex items-center justify-center">
+                                <Check className="w-2.5 h-2.5 text-white font-bold" />
+                              </div>
+                            )}
+                          </div>
+                          <div className="text-[10px] font-bold text-stone-900 truncate">
+                            {preset.name}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Overlay Slider (Light) */}
+                  <div className="p-3 bg-stone-50 border border-stone-200 rounded-xl space-y-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-1">
+                      <label className="text-[11px] font-semibold text-stone-800 flex items-center gap-1.5">
+                        <span>Độ sáng lớp phủ mờ trắng (nền sáng):</span>
+                        <strong className="text-emerald-900 font-mono">
+                          {uiForm.heroBgLightOverlayOpacity ?? 65}%
+                        </strong>
+                      </label>
+                      <span className="text-[10px] text-stone-500">
+                        Khuyên dùng 60% – 80% để chữ đen sắc nét
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min="20"
+                      max="90"
+                      step="5"
+                      value={uiForm.heroBgLightOverlayOpacity ?? 65}
+                      onChange={(e) =>
+                        setUiForm((prev) => ({
+                          ...prev,
+                          heroBgLightOverlayOpacity: parseInt(e.target.value, 10),
+                        }))
+                      }
+                      className="w-full accent-emerald-700 cursor-pointer"
                     />
                   </div>
                 </div>
@@ -2558,7 +2893,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                 <div className="flex items-center gap-2 w-full sm:w-auto">
                   <button
                     type="submit"
-                    disabled={savingUi || isProcessingLogo || isProcessingBg}
+                    disabled={savingUi || isProcessingLogo || isProcessingDarkBg || isProcessingLightBg}
                     className="w-full sm:w-auto px-6 py-2.5 bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 text-stone-950 font-bold text-xs rounded-xl shadow-md transition-all cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
                   >
                     {savingUi ? (
